@@ -71,3 +71,8 @@ module "api" {
   lambda_invoke_arn    = module.compute.api_invoke_arn
   lambda_function_name = module.compute.api_function_name
 }
+
+module "website" {
+  source = "./modules/website"
+  name   = local.name
+}
