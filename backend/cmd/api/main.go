@@ -54,5 +54,5 @@ func main() {
 		Presigner: s3,
 		Mailer:    mailer,
 	}}
-	lambda.Start(h.Handle)
+	lambda.Start(h.LambdaHandler)
 }
