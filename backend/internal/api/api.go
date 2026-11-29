@@ -44,6 +44,22 @@ func (h *Handler) Handle(ctx context.Context, raw json.RawMessage) (events.APIGa
 	return h.handleHTTP(ctx, ev), nil
 }
 
+// LambdaHandler is what cmd/api registers with lambda.Start. It wraps Handle
+// because the HTTP API response type always serializes "multiValueHeaders" and
+// "cookies" (as null), which the WebSocket integration does not accept (502).
+// WebSocket replies are therefore trimmed to statusCode and body.
+func (h *Handler) LambdaHandler(ctx context.Context, raw json.RawMessage) (any, error) {
+	resp, err := h.Handle(ctx, raw)
+	if err != nil {
+		return nil, err
+	}
+	var p probe
+	if json.Unmarshal(raw, &p) == nil && p.RequestContext.ConnectionID != "" {
+		return map[string]any{"statusCode": resp.StatusCode, "body": resp.Body}, nil
+	}
+	return resp, nil
+}
+
 func respond(status int, body any) events.APIGatewayV2HTTPResponse {
 	b, err := json.Marshal(body)
 	if err != nil {
