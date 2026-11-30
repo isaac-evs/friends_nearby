@@ -2,10 +2,20 @@ locals {
   name = "${var.project}-${var.environment}"
 }
 
+locals {
+  email_enabled = var.mail_from != ""
+}
+
 module "network" {
-  source   = "./modules/network"
-  name     = local.name
-  vpc_cidr = var.vpc_cidr
+  source     = "./modules/network"
+  name       = local.name
+  vpc_cidr   = var.vpc_cidr
+  enable_nat = local.email_enabled # SES API needs outbound HTTPS
+}
+
+module "mail" {
+  source    = "./modules/mail"
+  mail_from = var.mail_from
 }
 
 module "database" {
@@ -29,7 +39,7 @@ module "messaging" {
 module "storage" {
   source       = "./modules/storage"
   name         = local.name
-  cors_origins = var.cors_origins
+  cors_origins = distinct(concat([module.website.url], var.cors_origins)) # site + extras
 }
 
 module "compute" {
@@ -51,6 +61,8 @@ module "compute" {
   social_table_name      = module.database.social_table_name
   social_table_arn       = module.database.social_table_arn
   frontend_url           = module.website.url
+  mail_from              = var.mail_from
+  ses_identity_arn       = module.mail.identity_arn
 
   redis_endpoint = module.cache.endpoint
   queue_url      = module.messaging.queue_url
@@ -70,7 +82,7 @@ module "api" {
   source               = "./modules/api"
   name                 = local.name
   stage_name           = var.environment
-  cors_origins         = var.cors_origins
+  cors_origins         = distinct(concat([module.website.url], var.cors_origins)) # site + extras
   lambda_invoke_arn    = module.compute.api_invoke_arn
   lambda_function_name = module.compute.api_function_name
 }

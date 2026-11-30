@@ -28,3 +28,5 @@ variable "jwt_ttl_hours" { type = number }
 variable "social_table_name" { type = string }
 variable "social_table_arn" { type = string }
 variable "frontend_url" { type = string }
+variable "mail_from" { type = string }
+variable "ses_identity_arn" { type = string }

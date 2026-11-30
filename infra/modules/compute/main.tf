@@ -51,6 +51,13 @@ data "aws_iam_policy_document" "api" {
     actions   = ["s3:PutObject", "s3:GetObject"]
     resources = ["${var.media_bucket_arn}/*"]
   }
+  dynamic "statement" {
+    for_each = var.ses_identity_arn == "" ? [] : [1]
+    content {
+      actions   = ["ses:SendEmail"]
+      resources = [var.ses_identity_arn]
+    }
+  }
   statement {
     actions   = ["execute-api:ManageConnections"]
     resources = ["${var.ws_execution_arn}/*"]
@@ -90,6 +97,7 @@ resource "aws_lambda_function" "api" {
       CONNECTIONS_TABLE    = var.connections_table_name
       SOCIAL_TABLE         = var.social_table_name
       FRONTEND_URL         = var.frontend_url
+      MAIL_FROM            = var.mail_from
       REDIS_HOST           = var.redis_endpoint
       REDIS_PORT           = "6379"
       REDIS_TLS            = "true"

@@ -28,8 +28,15 @@ variable "lambda_memory" {
   default = 256
 }
 variable "cors_origins" {
-  type    = list(string)
-  default = ["*"]
+  description = "Extra browser origins allowed by CORS, in addition to the deployed website"
+  type        = list(string)
+  default     = ["http://localhost:5173"]
+}
+
+variable "mail_from" {
+  description = "Verified SES sender for password-reset emails (e.g. you@example.com). Empty = email disabled, no NAT gateway is created."
+  type        = string
+  default     = ""
 }
 
 variable "jwt_ttl_hours" {
