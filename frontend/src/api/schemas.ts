@@ -3,6 +3,10 @@
  * cliente usa `api/mock/` y valida contra estos esquemas. Ver docs/especificacion.md §7.
  */
 import { z } from 'zod'
+import { cleanTitle } from '@/lib/format'
+
+/** Nombre de plan o evento: se muestra sin el punto final. */
+const titleText = z.string().transform(cleanTitle)
 import { passwordRules } from '@/lib/password'
 
 export const PlanCategory = z.enum(['cafe', 'comer', 'correr', 'estudiar', 'gym', 'chill', 'fiesta', 'juegos'])
@@ -44,6 +48,8 @@ export const User = z.object({
   /** Si hay alguien más con ranking opt-in. */
   /** XP de siempre (para el ranking, que es obligatorio). Tuyo: sale de tu nivel y tu XP actual. */
   totalXp: z.number().int().default(0),
+  /** Amigos tuyos que también lo son de esta persona (solo en perfiles de otras personas, aunque aún no sean amigos). */
+  mutualFriendIds: z.array(z.string()).optional(),
   /** Contexto de "se conocieron en…" (solo perfiles de otras personas). */
   metAt: z.object({ eventTitle: z.string(), whenIso: z.string() }).optional(),
   /** Foto de perfil y portada. Mock: URL de objeto local. Real: URL de CloudFront (propuesta). */
@@ -110,7 +116,7 @@ export const Plan = z.object({
   id: z.string(),
   authorId: z.string(),
   category: PlanCategory,
-  line: z.string(),
+  line: titleText,
   /** Hora de inicio y cuánto dura. `expiresAt` = `startsAt` + `durationMin`. */
   startsAt: z.string(),
   durationMin: z.number().int().min(5),
@@ -141,7 +147,7 @@ export const Event = z.object({
   /** Solo en eventos "otro": ícono elegido para ese evento. */
   typeIcon: z.string().optional(),
   typeColor: z.string().optional(),
-  title: z.string(),
+  title: titleText,
   startsAt: z.string(),
   /** Hora de fin (no duración). Si es menor que el inicio, el evento termina al día siguiente. */
   endsAt: z.string(),
@@ -234,7 +240,7 @@ export type Presence = z.infer<typeof Presence>
 export const PlanHistoryItem = z.object({
   id: z.string(),
   kind: z.enum(['plan', 'evento']),
-  title: z.string(),
+  title: titleText,
   categoryLabel: z.string(),
   placeName: z.string(),
   at: z.string(),
@@ -264,7 +270,7 @@ export const Invite = z.object({
   id: z.string(),
   kind: z.enum(['plan', 'evento']),
   targetId: z.string(),
-  title: z.string(),
+  title: titleText,
   fromId: z.string(),
   toId: z.string(),
   status: z.enum(['pending', 'accepted', 'declined']),
@@ -278,13 +284,15 @@ export const Report = z.object({ userId: z.string(), reason: z.string(), at: z.s
 /** Historial de cancelados (30 días): planes que se cancelaron (los organizabas o ibas) y planes de los que saliste. */
 export const CanceledPlan = z.object({
   id: z.string(),
-  kind: z.enum(['canceled', 'left']),
-  line: z.string(),
+  kind: z.enum(['canceled', 'left', 'noshow']),
+  line: titleText,
   category: z.string(),
   placeName: z.string(),
   startsAt: z.string(),
   at: z.string(),
   organizerId: z.string(),
   byMe: z.boolean(),
+  /** El plan terminó sin que nadie llegara y se canceló solo (sin penalización). */
+  auto: z.boolean().optional(),
 })
 export type CanceledPlan = z.infer<typeof CanceledPlan>

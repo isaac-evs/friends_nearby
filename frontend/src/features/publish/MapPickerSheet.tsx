@@ -40,7 +40,7 @@ export function MapPickerSheet({ open, initial, onClose, onPick }: { open: boole
           <button type="button" aria-label={`Mover ${STEP_M} m al sur`} onClick={() => move(0, -STEP_M)} className={arrow}><ArrowDown aria-hidden="true" size={18} /></button>
           <button type="button" aria-label={`Mover ${STEP_M} m al este`} onClick={() => move(STEP_M, 0)} className={arrow}><ArrowRight aria-hidden="true" size={18} /></button>
         </div>
-        <p role="status" className="rounded-md bg-surface-muted px-3 py-2 text-sm font-bold">Lugar elegido · a {formatApproxDistance(distanceM(origin, pt))} de ti</p>
+        <p role="status" className="rounded-md bg-surface-muted px-3 py-2 text-sm font-bold">Lugar elegido, a {formatApproxDistance(distanceM(origin, pt))} de ti</p>
         <div className="grid grid-cols-2 gap-2.5">
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
           <Button onClick={() => { onPick(pt); onClose() }}>Usar este lugar</Button>

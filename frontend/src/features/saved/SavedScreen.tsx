@@ -4,7 +4,7 @@ import { ArrowLeft, Bookmark, ChevronDown, Clock, MapPin } from 'lucide-react'
 import { Avatar, Button, ButtonLink, EmptyState, Pill } from '@/design'
 import { useActions, useApp } from '@/app/store'
 import { useNow } from '@/app/hooks'
-import { eventLook, PLAN_CATEGORIES } from '@/lib/category'
+import { eventLook, inkOf, PLAN_CATEGORIES } from '@/lib/category'
 import { eventRange, formatApproxDistance, formatPlanTime } from '@/lib/format'
 import { eventDistanceM, planDistanceM } from '@/lib/reach'
 import { cn } from '@/lib/cn'
@@ -20,8 +20,8 @@ export function SavedScreen() {
   const [showPast, setShowPast] = useState(false)
   const none = saved.count === 0 && saved.pastCount === 0
   const pastRows = [
-    ...saved.pastPlans.map((p) => ({ key: `plan:${p.id}`, title: p.line, sub: `${state.users[p.authorId]?.name ?? 'Alguien'} · ${p.place.name}`, remove: () => swipe('plan', p.id, 'pass') })),
-    ...saved.pastEvents.map((e) => ({ key: `event:${e.id}`, title: e.title, sub: `${eventRange(e)} · ${e.placeName}`, remove: () => swipe('event', e.id, 'pass') })),
+    ...saved.pastPlans.map((p) => ({ key: `plan:${p.id}`, title: p.line, sub: `${state.users[p.authorId]?.name ?? 'Alguien'}, ${p.place.name}`, remove: () => swipe('plan', p.id, 'pass') })),
+    ...saved.pastEvents.map((e) => ({ key: `event:${e.id}`, title: e.title, sub: `${eventRange(e)}, ${e.placeName}`, remove: () => swipe('event', e.id, 'pass') })),
   ]
 
   return (
@@ -58,8 +58,8 @@ export function SavedScreen() {
                       <div className="flex items-center gap-3">
                         <Avatar userId={u.id} name={u.name} size={44} src={u.avatarUrl} />
                         <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="text-[15px] font-bold">{u.name} · {cat.label}</span>
-                          <span className="text-caption text-muted">{p.place.name} · a {formatApproxDistance(planDistanceM(p, state.location.center))}</span>
+                          <span className="text-[15px] font-bold">{u.name}, {cat.label}</span>
+                          <span className="text-caption text-muted">{p.place.name}, a {formatApproxDistance(planDistanceM(p, state.location.center))}</span>
                         </div>
                         <Pill tone="accent" className="gap-1"><Clock aria-hidden="true" size={12} />{formatPlanTime(p, now)}</Pill>
                       </div>
@@ -84,13 +84,13 @@ export function SavedScreen() {
                   return (
                     <li key={e.id} className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-3.5 shadow-sm">
                       <div className="flex items-center gap-3">
-                        <span aria-hidden="true" className={cn('flex size-11 shrink-0 items-center justify-center rounded-md', t.tile)}>{t.icon({ size: 22, strokeWidth: 2 })}</span>
+                        <span aria-hidden="true" className={cn('flex size-8 shrink-0 items-center justify-center', inkOf(t.tile))}>{t.icon({ size: 22, strokeWidth: 2 })}</span>
                         <div className="flex min-w-0 flex-1 flex-col">
                           <span className="text-[15px] font-bold">{e.title}</span>
                           <span className="text-caption text-muted">{eventRange(e)}</span>
                         </div>
                       </div>
-                      <p className="flex items-center gap-1.5 text-meta text-text"><MapPin aria-hidden="true" size={14} className="text-muted" />{e.placeName} · {formatApproxDistance(eventDistanceM(e, state.location.center))} · {e.going} van · cupo {e.capacity}</p>
+                      <p className="flex items-center gap-1.5 text-meta text-text"><MapPin aria-hidden="true" size={14} className="text-muted" />{e.placeName}, {formatApproxDistance(eventDistanceM(e, state.location.center))}, {e.going} van, cupo {e.capacity}</p>
                       <div className="flex gap-2">
                         <Button variant="secondary" className="h-11 flex-1 rounded-md text-sm" aria-label={`Quitar ${e.title}`} onClick={() => swipe('event', e.id, 'pass')}>Quitar</Button>
                         <ButtonLink to={`/evento/${e.id}`} className="h-11 flex-1 rounded-md text-sm">Ver evento</ButtonLink>

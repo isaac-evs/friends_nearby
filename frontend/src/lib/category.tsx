@@ -10,6 +10,13 @@ export type TileClass =
   | 'bg-cat-cafe' | 'bg-cat-correr' | 'bg-cat-deporte' | 'bg-cat-estudiar'
   | 'bg-cat-comer' | 'bg-cat-musica' | 'bg-cat-clase' | 'bg-cat-otro'
 
+/** Color del ícono suelto (sin cuadro de fondo) de cada categoría: solo colores de texto del design system. */
+const INK: Record<TileClass, string> = {
+  'bg-cat-cafe': 'text-accent-text', 'bg-cat-correr': 'text-danger', 'bg-cat-deporte': 'text-primary', 'bg-cat-estudiar': 'text-primary',
+  'bg-cat-comer': 'text-accent-text', 'bg-cat-musica': 'text-success-text', 'bg-cat-clase': 'text-danger', 'bg-cat-otro': 'text-ink',
+}
+export const inkOf = (tile: string): string => INK[tile as TileClass] ?? 'text-ink'
+
 interface CatDef { label: string; tile: TileClass; icon: (p: { size: number; strokeWidth?: number }) => ReactNode }
 
 const ic = (C: typeof Coffee) => (p: { size: number; strokeWidth?: number }) => <C aria-hidden="true" {...p} />

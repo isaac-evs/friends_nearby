@@ -58,7 +58,7 @@ function span(min: number): string {
 export function countdownLabel(p: Timed, now = Date.now()): string {
   const ph = planPhase(p, now)
   if (ph === 'upcoming') return `empieza en ${span(Math.max(1, minutesUntilStart(p, now)))}`
-  if (ph === 'live') return `en curso · termina en ${span(Math.max(1, minutesUntilEnd(p, now)))}`
+  if (ph === 'live') return `en curso, termina en ${span(Math.max(1, minutesUntilEnd(p, now)))}`
   return 'ya terminó'
 }
 

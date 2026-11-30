@@ -136,7 +136,7 @@ export function Showcase({ className }: { className?: string }) {
                   <Pic src={S.author.photo} name={S.author.name} className="size-10 rounded-full border border-line text-meta" />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="text-sm font-bold">{S.author.name}</span>
-                    <span className="text-caption text-muted">{S.place} · {S.distance}</span>
+                    <span className="text-caption text-muted">{S.place}, {S.distance}</span>
                   </div>
                 </div>
                 <figcaption className="text-[20px] leading-tight font-extrabold tracking-[-0.4px]">{S.title}</figcaption>

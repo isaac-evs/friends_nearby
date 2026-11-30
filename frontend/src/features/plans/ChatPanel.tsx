@@ -8,6 +8,7 @@ import { CHAT_MAX, QUICK_MESSAGES } from '@/lib/lifecycle'
 import { CHAT_THEMES, chatTheme, dayLabel } from '@/lib/chatThemes'
 import { clockLabel } from '@/lib/planTime'
 import { cn } from '@/lib/cn'
+import { markChatSeen } from '@/features/notifications/useNotifications'
 
 /**
  * Chat del plan: a pantalla completa en móvil y tablet; en desktop (≥ 1024 px) un panel que entra por la derecha (estilo mensajería). Se ve quién mandó cada cosa.
@@ -42,7 +43,22 @@ export function ChatPanel({ chat: plan, onSend, onDelete, onTheme, onClose: onCl
   const people = [...new Set([plan.ownerId, ...(plan.memberIds ?? [])])]
 
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [timeline.length])
-  useEffect(() => { if (!readOnly) input.current?.focus() }, [readOnly])
+  // En escritorio el cursor ya queda en el mensaje. En el celular NO: abrir el teclado solo al entrar tapa la conversación y mueve la pantalla;
+  // se abre cuando tocas el campo.
+  useEffect(() => { if (!readOnly && desktop) input.current?.focus() }, [readOnly, desktop])
+  // Con el teclado abierto el área visible se achica: el chat se ajusta a ella para que el campo y los mensajes se vean y se pueda escribir bien
+  // (sin que el navegador haga zoom ni empuje la pantalla).
+  const [vv, setVv] = useState<{ h: number; top: number } | null>(null)
+  useEffect(() => {
+    const v = window.visualViewport
+    if (!v || desktop) return
+    const on = () => { setVv({ h: v.height, top: v.offsetTop }); if (v.offsetTop > 0) window.scrollTo(0, 0) }
+    on()
+    v.addEventListener('resize', on); v.addEventListener('scroll', on)
+    return () => { v.removeEventListener('resize', on); v.removeEventListener('scroll', on) }
+  }, [desktop])
+  // Estás leyendo el chat: sus mensajes no deben avisarte (ni quedarse pendientes al cerrarlo).
+  useEffect(() => { markChatSeen(state.session?.userId ?? ME_ID, plan.id, timeline) }, [plan.id, timeline.length]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const on = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', on)
@@ -62,8 +78,8 @@ export function ChatPanel({ chat: plan, onSend, onDelete, onTheme, onClose: onCl
   }
 
   return (
-    <div className={cn('fixed inset-0 z-50 flex transition-colors duration-300 motion-reduce:transition-none', desktop ? cn('justify-end', shown ? 'bg-ink/30' : 'bg-ink/0') : 'bg-surface')} onMouseDown={(e) => { if (desktop && e.target === e.currentTarget) onClose() }}>
-      <div role="dialog" aria-modal="true" aria-label="Chat del plan" className={cn('flex h-dvh flex-col overflow-hidden bg-surface', desktop ? 'w-1/2 min-w-[420px] border-l border-line shadow-lg transition-transform duration-300 ease-out motion-reduce:transition-none' : 'w-full transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none', !shown && (desktop ? 'translate-x-full' : 'translate-y-6 opacity-0'))}>
+    <div style={!desktop && vv ? { top: vv.top, bottom: 'auto', height: vv.h } : undefined} className={cn('fixed inset-0 z-50 flex transition-colors duration-300 motion-reduce:transition-none', desktop ? cn('justify-end', shown ? 'bg-ink/30' : 'bg-ink/0') : 'bg-surface')} onMouseDown={(e) => { if (desktop && e.target === e.currentTarget) onClose() }}>
+      <div role="dialog" aria-modal="true" aria-label="Chat del plan" className={cn('flex h-full flex-col overflow-hidden bg-surface', desktop ? 'w-1/2 min-w-[420px] border-l border-line shadow-lg transition-transform duration-300 ease-out motion-reduce:transition-none' : 'w-full transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none', !shown && (desktop ? 'translate-x-full' : 'translate-y-6 opacity-0'))}>
         <header className="flex items-center gap-2 border-b border-line bg-surface px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
           <button type="button" aria-label="Cerrar chat" onClick={onClose} className="flex size-11 flex-none items-center justify-center rounded-full"><ArrowLeft aria-hidden="true" size={22} strokeWidth={2.4} /></button>
           <span className="flex flex-none items-center">
@@ -102,7 +118,7 @@ export function ChatPanel({ chat: plan, onSend, onDelete, onTheme, onClose: onCl
             const selected = picked === key
             const body = (
               <>
-                {first && !mine && <span className={cn('text-caption font-extrabold', theme.name)}>{u?.name ?? 'Alguien'}{m.userId === plan.ownerId ? ' · organiza' : ''}</span>}
+                {first && !mine && <span className={cn('text-caption font-extrabold', theme.name)}>{u?.name ?? 'Alguien'}{m.userId === plan.ownerId ? ', organiza' : ''}</span>}
                 <span className="text-[15px] leading-snug break-words whitespace-pre-wrap">{m.text}</span>
                 <span className={cn('self-end text-[11px] leading-none', mine ? 'text-white/85' : 'text-muted')}>{clockLabel(m.at)}</span>
               </>
@@ -138,7 +154,7 @@ export function ChatPanel({ chat: plan, onSend, onDelete, onTheme, onClose: onCl
                 <span className="sr-only">Escribe un mensaje</span>
                 <textarea ref={input} value={text} onChange={(e) => setText(e.target.value.slice(0, CHAT_MAX))} rows={1} maxLength={CHAT_MAX} placeholder="Mensaje"
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(text) } }}
-                  className="max-h-32 min-h-12 w-full resize-none rounded-[24px] border border-line-input bg-surface px-4 py-2.5 text-base leading-snug placeholder:text-placeholder" />
+                  className="max-h-32 min-h-12 w-full touch-manipulation resize-none rounded-[24px] border border-line-input bg-surface px-4 py-2.5 text-base leading-snug placeholder:text-placeholder" />
               </label>
               <button type="submit" aria-label="Enviar mensaje" disabled={!text.trim() || busy} className={cn('flex size-12 flex-none items-center justify-center rounded-full disabled:bg-surface-sunken disabled:text-muted', theme.mine)}><Send aria-hidden="true" size={20} className="-ml-0.5" /></button>
             </form>

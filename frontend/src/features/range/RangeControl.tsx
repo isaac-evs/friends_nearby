@@ -18,7 +18,7 @@ export function RangeControl({ className }: { className?: string }) {
         type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
         className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-meta font-bold shadow-sm', className)}
       >
-        <Radar aria-hidden="true" size={16} strokeWidth={2.2} />Rango · {radiusLabel(state.radiusM)}
+        <Radar aria-hidden="true" size={16} strokeWidth={2.2} />Rango: {radiusLabel(state.radiusM)}
       </button>
       <ModalSheet open={open} title="Rango de búsqueda" onClose={() => setOpen(false)}>
         <div className="flex flex-col gap-3">

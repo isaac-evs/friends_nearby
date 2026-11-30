@@ -42,7 +42,7 @@ test.describe('mapa · amigos cercanos sin plan', () => {
     await page.getByRole('button', { name: 'Invitar a Leo a ser amigo cercano' }).click() // Leo acepta, pero su ubicación está en pausa
     await expect(page.getByRole('heading', { name: 'Cercanos (4)' })).toBeVisible({ timeout: 8000 })
     await page.getByRole('button', { name: 'Ubicación exacta con Nico' }).click()
-    await page.getByRole('dialog', { name: 'Ubicación exacta · Nico' }).getByRole('button', { name: 'Quitar de amigos cercanos' }).click()
+    await page.getByRole('dialog', { name: 'Ubicación exacta, Nico' }).getByRole('button', { name: 'Quitar de amigos cercanos' }).click()
     await page.getByRole('button', { name: 'Volver al perfil' }).click()
     await goMapa(page)
     await expect(page.getByRole('button', { name: /Dani: plan en Tortas ahogadas/ })).toBeVisible() // el mapa ya cargó
@@ -55,7 +55,7 @@ test.describe('mapa · amigos cercanos sin plan', () => {
     await signIn(page)
     await page.goto('/mapa?sel=chill-nico') // el sheet del plan de Sofi tapa a Nico: se abre ya seleccionado
     const sheet = page.getByRole('region', { name: 'Seleccionado en el mapa' })
-    await expect(sheet).toContainText('Nico · sin plan')
+    await expect(sheet).toContainText('Nico, sin plan')
     await expect(sheet).toContainText('Sin plan por ahora')
     // Filtros: "Eventos" lo oculta; "Amigos" lo muestra.
     await page.getByRole('button', { name: 'Eventos', exact: true }).click()
@@ -64,7 +64,7 @@ test.describe('mapa · amigos cercanos sin plan', () => {
     await expect(chill(page, 'Nico')).toBeVisible()
     // Lista equivalente.
     await page.getByRole('button', { name: 'Lista', exact: true }).click()
-    const row = page.getByRole('list', { name: /en lista/ }).getByRole('listitem').filter({ hasText: 'Nico · sin plan' })
+    const row = page.getByRole('list', { name: /en lista/ }).getByRole('listitem').filter({ hasText: 'Nico, sin plan' })
     await expect(row).toContainText('Sin plan por ahora.')
     await row.getByRole('link', { name: 'Ver perfil' }).click()
     await expect(page.getByRole('heading', { name: 'Nico', level: 1 })).toBeVisible()

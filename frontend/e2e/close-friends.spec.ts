@@ -11,7 +11,7 @@ const backToProfile = (page: Page) => page.getByRole('button', { name: 'Volver a
 const cercanos = (page: Page) => page.getByRole('list', { name: 'Amigos cercanos' }).getByRole('listitem')
 const invitar = (page: Page) => page.getByRole('list', { name: 'Invitar a ser cercano' }).getByRole('listitem')
 const exactBtn = (page: Page, name: string) => page.getByRole('button', { name: `Ubicación exacta con ${name}` })
-const sheet = (page: Page, first: string) => page.getByRole('dialog', { name: `Ubicación exacta · ${first}` })
+const sheet = (page: Page, first: string) => page.getByRole('dialog', { name: `Ubicación exacta, ${first}` })
 
 async function openHub(page: Page) {
   await signIn(page)
@@ -228,14 +228,14 @@ test.describe('ubicación exacta temporal', () => {
     await expect(sofi).toContainText('exacta')
     if (test.info().project.name !== 'desktop') {
       const hoja = page.getByRole('region', { name: 'Seleccionado en el mapa' }) // Sofi es la seleccionada por defecto
-      await expect(hoja).toContainText('Sofi · Café')
+      await expect(hoja).toContainText('Sofi, Café')
       await expect(hoja).toContainText('Ubicación exacta compartida hasta las')
       await expect(hoja.getByRole('button', { name: 'Jalo' })).toBeVisible()
     }
     // Nico (sin plan): sigue "chilling", ahora con punto exacto.
     const nico = page.getByRole('button', { name: /Nico: sin plan, ubicación exacta compartida/ })
     await expect(nico).toBeVisible()
-    await expect(nico).toContainText('Nico · exacta')
+    await expect(nico).toContainText('Nico, exacta')
     // Un amigo cercano que no la compartió sigue aproximado.
     await expect(page.getByRole('button', { name: /Mau: plan en Entrada/ })).toBeVisible()
   })

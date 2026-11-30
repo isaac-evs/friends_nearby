@@ -22,11 +22,11 @@ export function PlanDetailSheet({ item, open, onClose }: { item: MapPlan; open: 
       <div className="flex flex-col gap-3">
         <h3 className="text-[19px] leading-tight font-extrabold">{plan.line}</h3>
         <ul className="flex flex-col gap-1.5 text-sm">
-          <li><strong>{cat.label}</strong> · {user.name}</li>
-          <li>{startLabel(plan.startsAt, now)} · dura {durationText(plan.durationMin)}</li>
+          <li><strong>{cat.label}</strong>, {user.name}</li>
+          <li>{startLabel(plan.startsAt, now)}, dura {durationText(plan.durationMin)}</li>
           <li className="font-bold">{countdownLabel(plan, now)[0]!.toUpperCase() + countdownLabel(plan, now).slice(1)}</li>
-          <li>{place.name}{place.address ? ` · ${place.address}` : ''} · a {formatApproxDistance(item.distanceM)}</li>
-          <li>{plan.joinedCount} {plan.joinedCount === 1 ? 'ya jaló' : 'ya jalaron'}{plan.capacity ? ` · límite ${plan.capacity} personas` : ''}</li>
+          <li>{place.name}{place.address ? `, ${place.address}` : ''}, a {formatApproxDistance(item.distanceM)}</li>
+          <li>{plan.joinedCount} {plan.joinedCount === 1 ? 'ya jaló' : 'ya jalaron'}{plan.capacity ? `, límite ${plan.capacity} personas` : ''}</li>
           <li>{plan.lateJoin ? 'Se puede unir aunque ya haya empezado.' : 'Cuando empiece, ya no admite más gente.'}</li>
         </ul>
         {why && !joined && <p id="plan-detail-why" role="status" className="text-caption font-semibold text-danger">{why}</p>}

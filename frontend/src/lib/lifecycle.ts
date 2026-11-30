@@ -76,7 +76,7 @@ export function arrivedLabel(startsAt: string, arrivedAt: string, you = false): 
   const a = arrivalXP(startsAt, arrivedAt)
   const clock = hhmm(new Date(arrivedAt).getTime())
   const how = a.label === 'temprano' ? 'temprano' : a.label === 'a tiempo' ? 'a tiempo' : `tarde (${a.lateMin} min)`
-  return `${you ? 'Llegaste' : 'Llegó'} ${clock} · ${how}`
+  return `${you ? 'Llegaste' : 'Llegó'} ${clock}, ${how}`
 }
 
 /** Unirse hasta 2 min después del inicio sigue siendo "a tiempo" (un plan creado con "ahora" empieza ya). */

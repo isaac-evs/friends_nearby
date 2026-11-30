@@ -57,9 +57,9 @@ describe('puntualidad al llegar', () => {
     expect(arrivalXP(start, at(45))).toMatchObject({ xp: 5, label: 'muy tarde' })
   })
   it('etiquetas con hora, según quién', () => {
-    expect(arrivedLabel(start, at(-7), true)).toBe('Llegaste 17:53 · temprano')
-    expect(arrivedLabel(start, at(3))).toBe('Llegó 18:03 · a tiempo')
-    expect(arrivedLabel(start, at(12))).toBe('Llegó 18:12 · tarde (12 min)')
+    expect(arrivedLabel(start, at(-7), true)).toBe('Llegaste 17:53, temprano')
+    expect(arrivedLabel(start, at(3))).toBe('Llegó 18:03, a tiempo')
+    expect(arrivedLabel(start, at(12))).toBe('Llegó 18:12, tarde (12 min)')
   })
 })
 

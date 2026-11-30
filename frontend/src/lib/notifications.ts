@@ -1,4 +1,5 @@
-import { dateKey, startOfDay } from '@/lib/tz'
+import { dateKey, startOfDay, TZ } from '@/lib/tz'
+import { arrivalXP } from '@/lib/lifecycle'
 import type { Event, Friendship, Invite, Plan } from '@/api/schemas'
 
 /**
@@ -65,6 +66,9 @@ const iso = (ms: number) => new Date(ms).toISOString()
 const inPlan = (p: Plan, me: string) => p.authorId === me || !!p.memberIds?.includes(me) || !!p.roster?.some((r) => r.userId === me)
 
 /** Todas las notificaciones que hoy se pueden armar, más recientes primero. Respeta bloqueos. */
+/** Id estable de la notificación de un mensaje del chat de un plan. */
+export const messageNotifId = (planId: string, m: { userId: string; at: string }) => `msg:${planId}:${m.userId}:${m.at}`
+
 export function buildFeed(i: FeedInput): NotificationItem[] {
   const ok = (id: string) => !i.blocks.includes(id)
   const out: NotificationItem[] = []
@@ -91,7 +95,7 @@ export function buildFeed(i: FeedInput): NotificationItem[] {
       for (const r of p.roster ?? []) if (!r.organizer && r.userId !== i.me && ok(r.userId)) out.push({ id: `join:${p.id}:${r.userId}`, type: 'join', at: joinAt, userIds: [r.userId], ...base })
     }
     for (const r of p.roster ?? []) if (r.arrivedAt && r.userId !== i.me && ok(r.userId)) out.push({ id: `checkin:${p.id}:${r.userId}`, type: 'checkin', at: r.arrivedAt, userIds: [r.userId], ...base })
-    for (const m of p.timeline ?? []) if (m.userId !== i.me && ok(m.userId)) out.push({ id: `msg:${p.id}:${m.userId}:${m.at}`, type: 'message', at: m.at, userIds: [m.userId], text: m.text, ...base })
+    for (const m of p.timeline ?? []) if (m.userId !== i.me && ok(m.userId)) out.push({ id: messageNotifId(p.id, m), type: 'message', at: m.at, userIds: [m.userId], text: m.text, ...base })
     if (p.changedAt && p.authorId !== i.me && ok(p.authorId)) out.push({ id: `changed:${p.id}:${p.changedAt}`, type: 'changed', at: p.changedAt, userIds: [p.authorId], ...base })
     const until = (new Date(p.startsAt).getTime() - i.now) / MIN
     if (until > 0 && until <= STARTS_SOON_MIN) out.push({ id: `starts:${p.id}`, type: 'starts', at: iso(new Date(p.startsAt).getTime() - STARTS_SOON_MIN * MIN), userIds: [], ...base })
@@ -166,4 +170,15 @@ export function badgeOf(items: NotificationItem[], readAt: number): Badge {
 /** Quita lo que borraste (borrado suave: se puede deshacer). Lo que pide respuesta no se puede borrar. */
 export function withoutDismissed(items: NotificationItem[], dismissed: readonly string[]): NotificationItem[] {
   return items.filter((n) => needsAction(n) || !dismissed.includes(n.id))
+}
+
+/** Primera letra en mayúscula ("quiere ser tu amigo" → "Quiere ser tu amigo"). */
+export const cap = (s: string): string => s.charAt(0).toLocaleUpperCase('es-MX') + s.slice(1)
+
+/** "llegó a tiempo a las 7:50 a.m." — todo en una sola frase, con la puntualidad y la hora (hora de Ciudad de México). */
+export function arrivalPhrase(startsAt: string, arrivedAt: string, plural = false): string {
+  const a = arrivalXP(startsAt, arrivedAt)
+  const clock = new Date(arrivedAt).toLocaleTimeString('es-MX', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true })
+  const how = a.label === 'temprano' ? 'temprano' : a.label === 'a tiempo' ? 'a tiempo' : `tarde (${a.lateMin} min)`
+  return `${plural ? 'llegaron' : 'llegó'} ${how} a las ${clock}`
 }

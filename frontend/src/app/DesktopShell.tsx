@@ -41,14 +41,14 @@ export function DesktopShell({ children, wide }: { children: ReactNode; wide: bo
         <Link to="/publicar" className="flex h-[50px] items-center justify-center gap-2 rounded-lg bg-accent text-[15px] font-bold text-ink shadow-md">
           <Plus aria-hidden="true" size={18} strokeWidth={2.6} />Publicar plan
         </Link>
-        {/* Tu perfil, sin marco: foto (lleva a tu perfil), nombre y "Nivel N · XP/meta" con su barra. */}
+        {/* Tu perfil, sin marco: foto (lleva a tu perfil), nombre y "Nivel N, XP/meta" con su barra. */}
         <Link to="/perfil" className="mt-auto flex flex-col gap-3 rounded-md px-1 py-1">
           <span className="flex items-center gap-3">
             <Avatar userId="me" name={me.name} size={48} self src={me.avatarUrl} />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="sr-only">Mi perfil: </span>
               <span className="truncate text-[15px] font-extrabold">{me.name}</span>
-              <span className="text-caption font-bold text-muted">Nivel {me.level} · {state.xp}/{state.xpGoal} XP</span>
+              <span className="text-caption font-bold text-muted">Nivel {me.level}, {state.xp}/{state.xpGoal} XP</span>
             </span>
           </span>
           <ProgressBar value={Math.max(0, Math.min(100, (state.xp / state.xpGoal) * 100))} label={`Progreso al nivel ${Math.min(me.level + 1, 100)}`} height="h-2.5" />

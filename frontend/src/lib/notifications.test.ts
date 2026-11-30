@@ -62,7 +62,7 @@ describe('agrupación, cubetas y badge', () => {
     expect(namesLabel(['Mau', 'Sofi'])).toBe('Mau y Sofi')
     expect(namesLabel([])).toBe('Alguien')
   })
-  it('Hoy · Esta semana · Antes', () => {
+  it('Hoy, Esta semana, Antes', () => {
     expect(bucketOf(at(-60), now)).toBe('Hoy')
     expect(bucketOf(at(-60 * 24 * 3), now)).toBe('Esta semana')
     expect(bucketOf(at(-60 * 24 * 10), now)).toBe('Antes')
@@ -98,5 +98,20 @@ describe('borrado suave', () => {
     const all = f.map((n) => n.id)
     expect(withoutDismissed(f, all).map((n) => n.type)).toEqual(['friend'])
     expect(withoutDismissed(f, [])).toHaveLength(f.length)
+  })
+})
+
+describe('texto de las notificaciones', () => {
+  it('cap pone mayúscula inicial', async () => {
+    const { cap } = await import('./notifications')
+    expect(cap('quiere ser tu amigo')).toBe('Quiere ser tu amigo')
+    expect(cap('"Café", hace 2 min')).toBe('"Café", hace 2 min')
+  })
+  it('la llegada es una sola frase con puntualidad y hora', async () => {
+    const { arrivalPhrase } = await import('./notifications')
+    const start = '2026-11-20T13:50:00.000Z' // 7:50 a.m. CDMX
+    expect(arrivalPhrase(start, start)).toMatch(/^llegó a tiempo a las 7:50 a\.?\s?m\.?$/i)
+    expect(arrivalPhrase(start, '2026-11-20T14:10:00.000Z')).toMatch(/^llegó tarde \(20 min\) a las 8:10/)
+    expect(arrivalPhrase(start, start, true)).toMatch(/^llegaron a tiempo/)
   })
 })

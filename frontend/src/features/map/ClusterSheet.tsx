@@ -1,7 +1,7 @@
 import { BottomSheet, IconButton } from '@/design'
 import { Avatar } from '@/design'
 import { X } from 'lucide-react'
-import { EVENT_TYPES, PLAN_CATEGORIES } from '@/lib/category'
+import { EVENT_TYPES, inkOf, PLAN_CATEGORIES } from '@/lib/category'
 import { eventRange, formatApproxDistance, formatNearby } from '@/lib/format'
 import type { MapItem } from './useMapData'
 
@@ -18,12 +18,12 @@ export function ClusterSheet({ items, onPick, onClose, className }: { items: Map
           <li key={it.id}>
             <button type="button" onClick={() => onPick(it.id)} className="flex min-h-12 w-full items-center gap-3 rounded-md border border-line bg-surface px-2.5 text-left">
               {it.kind === 'person' ? <Avatar userId={it.user.id} name={it.user.name} size={34} src={it.user.avatarUrl} />
-                : it.kind === 'plan' ? <span aria-hidden="true" className={`flex size-[34px] items-center justify-center rounded-md ${PLAN_CATEGORIES[it.plan.category].tile}`}>{PLAN_CATEGORIES[it.plan.category].icon({ size: 18, strokeWidth: 2.2 })}</span>
+                : it.kind === 'plan' ? <span aria-hidden="true" className={`flex size-[34px] items-center justify-center ${inkOf(PLAN_CATEGORIES[it.plan.category].tile)}`}>{PLAN_CATEGORIES[it.plan.category].icon({ size: 18, strokeWidth: 2.2 })}</span>
                   : <span aria-hidden="true" className="flex size-[34px] items-center justify-center rounded-md bg-accent">{EVENT_TYPES[it.event.type].icon({ size: 18, strokeWidth: 2.2 })}</span>}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-bold">{it.kind === 'person' ? it.user.name : it.kind === 'plan' ? it.plan.line : it.event.title}</span>
                 <span className="truncate text-caption text-muted">
-                  {it.kind === 'person' ? `Amigo cercano · ${formatNearby(it.distanceM)}` : it.kind === 'plan' ? `${it.user.name} · ${it.place.name} · a ${formatApproxDistance(it.distanceM)}` : `${it.event.placeName} · ${eventRange(it.event)}`}
+                  {it.kind === 'person' ? `Amigo cercano, ${formatNearby(it.distanceM)}` : it.kind === 'plan' ? `${it.user.name}, ${it.place.name}, a ${formatApproxDistance(it.distanceM)}` : `${it.event.placeName}, ${eventRange(it.event)}`}
                 </span>
               </span>
             </button>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, Link2, QrCode, Search, X } from 'lucide-react'
-import { Avatar, Button, ModalSheet, Pill, SegmentedControl, Tabs, panelId, tabId, useToast } from '@/design'
+import { Check, Link2, QrCode, Search, Users, X } from 'lucide-react'
+import { Avatar, Button, EmptyState, ModalSheet, Pill, SegmentedControl, Tabs, panelId, tabId, useToast } from '@/design'
 import { useActions, useApp } from '@/app/store'
 import { ME_ID } from '@/api/me'
 import { PLAN_CATEGORIES } from '@/lib/category'
@@ -75,12 +75,12 @@ export function FriendsScreen() {
               options={[{ value: 'global', label: 'Global' }, { value: 'amigos', label: 'Amigos' }]}
             />
           ) : (
-            <p className="rounded-md border border-dashed border-line-dashed bg-surface px-3 py-2.5 text-caption text-muted">
+            <p className="py-1 text-caption text-muted">
               El ranking global aparece cuando activas el modo abierto desde <Link to="/perfil" className="font-bold text-primary">tu perfil</Link>. Mientras tanto ves el de tus amigos.
             </p>
           )}
           <section aria-label="Ranking semanal" className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between"><h2 className="text-meta font-bold">Ranking de siempre</h2><span className="text-[11px] font-medium text-muted">{scope === 'global' ? 'XP total · toda la gente' : 'XP total · tus amigos'}</span></div>
+            <div className="flex items-baseline justify-between"><h2 className="text-meta font-bold">Ranking de siempre</h2><span className="text-[11px] font-medium text-muted">{scope === 'global' ? 'XP total, toda la gente' : 'XP total, tus amigos'}</span></div>
             {rows.length === 0 && <p className="py-1 text-sm text-muted">Aún no hay nadie en el ranking.</p>}
             <ol className="flex flex-col gap-1.5">
               {shown.map((u) => <RankItem key={u.id} u={u} />)}
@@ -145,7 +145,7 @@ export function FriendsScreen() {
                   <Avatar userId={u.id} name={u.name} size={40} src={u.avatarUrl} />
                   <div className="flex min-w-0 flex-1 flex-col gap-px">
                     <Link to={`/u/${u.id}`} className="text-[15px] font-bold">{u.name}</Link>
-                    <span className="text-caption text-muted">quiere ser tu amigo cercano · se verían la ubicación aproximada</span>
+                    <span className="text-caption text-muted">quiere ser tu amigo cercano, se verían la ubicación aproximada</span>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -168,7 +168,7 @@ export function FriendsScreen() {
                 <Avatar userId={u.id} name={u.name} size={40} src={u.avatarUrl} />
                 <div className="flex min-w-0 flex-1 flex-col gap-px">
                   <Link to={`/u/${u.id}`} className="text-[15px] font-bold">{u.name}</Link>
-                  <span className="text-caption text-muted">{u.handle} · {r.mutualFriendIds.length} {r.mutualFriendIds.length === 1 ? 'amigo' : 'amigos'} en común</span>
+                  <span className="text-caption text-muted">{u.handle}, {r.mutualFriendIds.length} {r.mutualFriendIds.length === 1 ? 'amigo' : 'amigos'} en común</span>
                 </div>
                 <button type="button" aria-label={`Rechazar a ${u.name}`} onClick={() => setFriendStatus(u.id, 'none')} className="flex size-11 flex-none items-center justify-center rounded-[12px] border border-line bg-surface"><X aria-hidden="true" size={18} strokeWidth={2.4} /></button>
                 <button type="button" aria-label={`Aceptar a ${u.name}`} onClick={async () => { if (!await setFriendStatus(u.id, 'friends')) return; toast(`${u.name} ya es tu amigo`) }} className="flex h-11 flex-none items-center gap-1 rounded-[12px] bg-primary px-3.5 text-sm font-bold text-white"><Check aria-hidden="true" size={16} strokeWidth={2.6} />Aceptar</button>
@@ -182,13 +182,13 @@ export function FriendsScreen() {
       <div className="flex flex-col gap-3.5 lg:rounded-xl lg:border lg:border-line lg:bg-surface lg:p-5 lg:shadow-sm">
       <section aria-label="Tus amigos" className="flex flex-col">
         <div className="flex items-center justify-between">
-          <h2 className="text-h3 font-extrabold">Tus amigos{friendRows.length > 0 ? ` · ${friendRows.length}` : ''}</h2>
+          <h2 className="text-h3 font-extrabold">Tus amigos{friendRows.length > 0 ? `, ${friendRows.length}` : ''}</h2>
           <Link to="/mapa" className="flex min-h-11 items-center text-meta font-bold text-primary">Ver en el mapa</Link>
         </div>
-        {friendRows.length === 0 && <p className="py-1.5 text-sm text-muted">Aún no tienes amigos. Busca por @usuario o comparte tu link.</p>}
+        {friendRows.length === 0 && <EmptyState className="py-6" icon={<Users aria-hidden="true" size={30} />} title="Aún no tienes amigos" text="Busca por @usuario o comparte tu link." />}
         <ul className="flex flex-col">
           {friendRows.map(({ u, close, plan, where }) => {
-            const doing = plan ? `${PLAN_CATEGORIES[plan.category].label} · ${plan.line}` : null
+            const doing = plan ? `${PLAN_CATEGORIES[plan.category].label}, ${plan.line}` : null
             return (
               <li key={u.id} className="border-b border-surface-sunken last:border-b-0">
                 <Link to={plan ? `/plan/${plan.id}` : `/u/${u.id}`} className="flex min-h-14 items-center gap-3 py-[7px]">

@@ -26,10 +26,16 @@ export function formatPlanTime(plan: { startsAt?: string; expiresAt: string }, n
   return left <= 0 ? 'terminó' : `quedan ${minutesLabel(left)}`
 }
 
+/**
+ * Una ubicación está "en vivo" mientras el servidor la tiene como actual: LOCATION_TTL_SECONDS = 120 s (el latido de la app es cada 40 s,
+ * cada 90 s con la pestaña oculta). Pasado ese plazo ya es una "última ubicación", y así se dice en TODAS las pantallas.
+ */
+export const LIVE_WINDOW_MIN = 2
+
 /** "hace 3 min" / "en vivo". */
 export function formatAgo(iso: string, now = Date.now()): string {
   const min = (now - new Date(iso).getTime()) / MIN
-  if (min < 1) return 'en vivo'
+  if (min < LIVE_WINDOW_MIN) return 'en vivo'
   if (min < 60) return `hace ${Math.round(min)} min`
   return `hace ${Math.round(min / 60)} h`
 }
@@ -48,7 +54,7 @@ export function formatFriendDistance(m: number): string {
 export function formatLastSeen(distanceM: number, updatedAt: string, now = Date.now()): string {
   const where = `a ${formatFriendDistance(distanceM)}`
   const min = (now - new Date(updatedAt).getTime()) / MIN
-  return min < 1 ? `${where} · ahora` : `Última ubicación ${where} · ${formatAgo(updatedAt, now)}`
+  return min < LIVE_WINDOW_MIN ? `${where}, ahora` : `Última ubicación ${where}, ${formatAgo(updatedAt, now)}`
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -81,12 +87,12 @@ export function timeLabel(iso: string): string {
 }
 /** "Sábado · 7:00 am" */
 export function eventWhen(iso: string): string {
-  return `${weekdayLong(iso)} · ${timeLabel(iso)}`
+  return `${weekdayLong(iso)}, ${timeLabel(iso)}`
 }
 /** "Sáb 21 nov · 7:00 am" */
 export function eventWhenShort(iso: string): string {
   const mon = new Date(iso).toLocaleDateString('es-MX', { timeZone: TZ, month: 'short' }).replace('.', '')
-  return `${weekdayShort(iso)} ${dayNumber(iso)} ${mon} · ${timeLabel(iso)}`
+  return `${weekdayShort(iso)} ${dayNumber(iso)} ${mon}, ${timeLabel(iso)}`
 }
 
 /** "Sáb 21 nov · 7:00 am – 9:00 pm" (si termina otro día: "… – Dom 22 nov · 2:00 am"). Para eventos: inicio y FIN, no duración. */
@@ -105,7 +111,24 @@ export function formatNearby(m: number): string {
   return `a unos ${Math.round(m / 1000)} km`
 }
 
-/** "actualizado hace 12 min" solo si la ubicación lleva más de 5 min sin actualizarse; si no, cadena vacía. */
+/** "actualizado hace 12 min" en cuanto la ubicación deja de estar en vivo (más de 2 min); si no, cadena vacía. */
 export function staleLabel(iso: string, now = Date.now()): string {
-  return (now - new Date(iso).getTime()) / MIN > 5 ? `actualizado ${formatAgo(iso, now)}` : ''
+  return (now - new Date(iso).getTime()) / MIN >= LIVE_WINDOW_MIN ? `actualizado ${formatAgo(iso, now)}` : ''
+}
+
+/** Nombre de un plan o evento sin el punto final ("Correr en Metropolitano." → "Correr en Metropolitano"). Los puntos suspensivos se respetan. */
+export const cleanTitle = (s: string): string => s.trim().replace(/(?<!\.)\.$/, '').trim()
+
+/** "mié 2 dic 2026" de un valor de `<input type="date">` (YYYY-MM-DD), sin depender de la zona horaria. */
+export function dateInputLabel(v: string): string {
+  const d = new Date(`${v}T12:00:00Z`)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('es-MX', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/[.,]/g, '').replace(/ de /g, ' ')
+}
+
+/** "5:00 pm" de un valor de `<input type="time">` (HH:MM). */
+export function timeInputLabel(v: string): string {
+  const d = new Date(`1970-01-01T${v}:00Z`)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleTimeString('es-MX', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?([ap])\.?\s?m\.?/i, (_, x: string) => ` ${x.toLowerCase()}m`)
 }

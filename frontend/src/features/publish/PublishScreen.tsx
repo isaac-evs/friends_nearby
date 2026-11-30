@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { cleanTitle } from '@/lib/format'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, CardBody, Field, ImageUpload, Notice, useToast } from '@/design'
 import { useActions, useApp } from '@/app/store'
@@ -76,11 +77,11 @@ export function PublishScreen() {
     setErrors(next)
     if (Object.keys(next).length) return
     const made = await publishPlan({
-      category: cat, line: line.trim(), startsAt, durationMin, joinPolicy: policy, capacity: cap, photoUrl: photo, lateJoin, inviteIds: invites,
+      category: cat, line: cleanTitle(line), startsAt, durationMin, joinPolicy: policy, capacity: cap, photoUrl: photo, lateJoin, inviteIds: invites,
       place: { name: place.name.trim(), address: place.address, center: place.center! },
     })
     if (!made) { setErrors({ conflict: 'No pudimos publicar el plan. Revisa la hora y el lugar.' }); return }
-    toast(invites.length ? `Plan publicado · invitaste a ${invites.length}` : 'Plan publicado')
+    toast(invites.length ? `Plan publicado, invitaste a ${invites.length}` : 'Plan publicado')
     nav('/')
   }
 
@@ -93,7 +94,7 @@ export function PublishScreen() {
       {/* Vista previa que baja contigo mientras llenas el plan (en escritorio está a un lado). */}
       <PreviewBanner
         label="Vista previa del plan" tileClass={catDef.tile} icon={catDef.icon({ size: 30, strokeWidth: 1.8 })} photoUrl={photo}
-        kicker={`${catDef.label} · ${startsPreview}`} title={line.trim() || '¿Qué andas haciendo?'} meta={`${place.name.trim() || 'Elige el lugar'} · por ${me.name}`}
+        kicker={`${catDef.label}, ${startsPreview}`} title={line.trim() || '¿Qué andas haciendo?'} meta={`${place.name.trim() || 'Elige el lugar'}, por ${me.name}`}
       />
       <header className="flex flex-col gap-1">
         <div className="flex items-start justify-between gap-3">
@@ -176,7 +177,7 @@ export function PublishScreen() {
           kind="plan" label="Foto del plan" noun="foto" hintId="plan-photo-hint" value={photo} userId={me.id} name={me.name}
           upload={(b) => api.profile.uploadMedia('plan', b)} onChange={setPhoto} onRemove={() => setPhoto(undefined)}
         />
-        <p id="plan-photo-hint" className="text-caption font-medium text-muted">JPG, PNG o WebP · hasta 5 MB. Quitamos los datos ocultos de la foto, como su ubicación.</p>
+        <p id="plan-photo-hint" className="text-caption font-medium text-muted">JPG, PNG o WebP, hasta 5 MB. Quitamos los datos ocultos de la foto, como su ubicación.</p>
       </div>
 
       <Field
@@ -211,7 +212,7 @@ export function PublishScreen() {
       </Notice>
       {errors.conflict && <p role="alert" className="text-sm font-semibold text-danger">{errors.conflict}</p>}
 
-      <Button type="submit" size="lg" full>Publicar plan · {durLabel}</Button>
+      <Button type="submit" size="lg" full>Publicar plan: {durLabel}</Button>
     </form>
 
     <aside aria-label="Vista previa" className="sticky top-8 hidden flex-col gap-3 lg:flex">

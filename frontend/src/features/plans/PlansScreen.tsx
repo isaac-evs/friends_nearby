@@ -65,7 +65,7 @@ export function PlansScreen() {
 
       <div role="tabpanel" id={panelId('planes', tab)} aria-labelledby={tabId('planes', tab)} className="flex flex-col gap-3">
         {tab !== 'pasados' && tab !== 'cancelados' && list.length === 0 && (
-          <p className="rounded-md border border-dashed border-line-dashed bg-surface px-3 py-3 text-sm text-muted">
+          <p className="py-3 text-sm text-muted">
             {tab === 'proximos' ? 'No tienes planes próximos.' : 'No tienes nada en curso ahora.'} <Link to="/publicar" className="font-bold text-primary">Publica un plan</Link> o únete a uno desde Explorar.
           </p>
         )}
@@ -75,7 +75,7 @@ export function PlansScreen() {
           </ul>
         )}
         {tab === 'pasados' && (pastCount === 0
-          ? <p className="rounded-md border border-dashed border-line-dashed bg-surface px-3 py-3 text-sm text-muted">Aún no hay planes pasados.</p>
+          ? <p className="py-3 text-sm text-muted">Aún no hay planes pasados.</p>
           : (
             <>
               <p className="text-sm font-bold">{pastCount} {pastCount === 1 ? 'plan' : 'planes'} en tu historial</p>
@@ -87,7 +87,7 @@ export function PlansScreen() {
             </>
           ))}
         {tab === 'cancelados' && (canceled.length === 0
-          ? <p className="rounded-md border border-dashed border-line-dashed bg-surface px-3 py-3 text-sm text-muted">No tienes planes cancelados en los últimos 30 días.</p>
+          ? <p className="py-3 text-sm text-muted">No tienes planes cancelados en los últimos 30 días.</p>
           : (
             <>
               <p className="text-sm font-bold">{canceled.length} {canceled.length === 1 ? 'plan cancelado' : 'planes cancelados'}</p>
@@ -113,7 +113,7 @@ function PastPlanRow({ plan }: { plan: Plan }) {
     <li className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
       <div className="flex flex-col gap-0.5">
         <span className="text-[15px] font-bold">{plan.line}</span>
-        <span className="text-caption text-muted">Plan · {PLAN_CATEGORIES[plan.category].label} · {plan.place.name} · {formatLastVisit(plan.expiresAt)}</span>
+        <span className="text-caption text-muted">Plan, {PLAN_CATEGORIES[plan.category].label}, {plan.place.name}, {formatLastVisit(plan.expiresAt)}</span>
       </div>
       <div className="flex items-center gap-2">
         {people.length > 0 && <AvatarStack people={people} size={34} max={5} />}
@@ -130,14 +130,16 @@ function CanceledRow({ c }: { c: CanceledPlan }) {
   const who = state.users[c.organizerId]?.name ?? 'Quien organizaba'
   const ahead = Math.round((new Date(c.startsAt).getTime() - new Date(c.at).getTime()) / 60_000)
   const when = ahead > 0 ? `${minutesLabel(ahead)} antes de que empezara` : 'con el plan ya empezado'
-  const ev = state.xpEvents.find((x) => x.id === `cancel:${c.id}` || x.id === `leave:${c.id}`)
-  const why = c.kind === 'left' ? `Cancelaste tu lugar, ${when}` : c.byMe ? `Cancelaste tu plan, ${when}` : `${who} canceló el plan`
+  const ev = state.xpEvents.find((x) => x.id === `cancel:${c.id}` || x.id === `leave:${c.id}` || x.id === `noshow:${c.id}`)
+  const why = c.kind === 'noshow' ? 'No llegaste a este plan y a otras personas sí les tocó'
+    : c.auto ? 'Nadie llegó, el plan se canceló solo'
+    : c.kind === 'left' ? `Cancelaste tu lugar, ${when}` : c.byMe ? `Cancelaste tu plan, ${when}` : `${who} canceló el plan`
   return (
     <li className="flex flex-col gap-1 rounded-lg border border-line bg-surface-muted p-3">
       <span className="text-[15px] font-bold">{c.line}</span>
-      <span className="text-caption text-muted">{PLAN_CATEGORIES[c.category as PlanCategory]?.label ?? c.category} · {c.placeName} · {formatLastVisit(c.at)}</span>
+      <span className="text-caption text-muted">{PLAN_CATEGORIES[c.category as PlanCategory]?.label ?? c.category}, {c.placeName}, {formatLastVisit(c.at)}</span>
       <span className="text-sm font-semibold text-text">{why}</span>
-      {c.kind === 'left' || c.byMe
+      {c.kind === 'noshow' || c.kind === 'left' || c.byMe
         ? <span className={cn('text-caption font-bold', ev && ev.amount < 0 ? 'text-danger' : 'text-success-text')}>{ev && ev.amount < 0 ? `${ev.amount} XP` : 'Sin penalización'}</span>
         : <span className="text-caption font-bold text-success-text">Sin penalización para ti</span>}
     </li>
@@ -155,11 +157,11 @@ function PlanCard({ p, now, onEdit, onCancel, onFinish }: { p: MyPlan; now: numb
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[15px] font-extrabold">{p.title}</span>
-          <span className="text-caption text-muted">{p.kind === 'evento' ? 'Evento' : 'Plan'} · {p.categoryLabel} · {p.placeName}</span>
+          <span className="text-caption text-muted">{p.kind === 'evento' ? 'Evento' : 'Plan'}, {p.categoryLabel}, {p.placeName}</span>
         </div>
         <Pill tone="muted" className={cn('flex-none', p.role === 'organizador' ? 'bg-primary-soft' : '')}>{p.pending ? 'Pendiente' : p.role === 'organizador' ? 'Tú organizas' : 'Vas'}</Pill>
       </div>
-      <p className="text-sm font-bold">{startLabel(p.startsAt, now)} · dura {durationText(p.durationMin)}</p>
+      <p className="text-sm font-bold">{startLabel(p.startsAt, now)}, dura {durationText(p.durationMin)}</p>
       <p className={cn('text-caption font-bold', live ? 'text-accent-text' : 'text-text')}>{countdownLabel(p, now)[0]!.toUpperCase() + countdownLabel(p, now).slice(1)}</p>
       {p.role === 'organizador' && encounters.map(m => <Link key={m.id} to={`/match/${m.id}`} className="flex min-h-11 items-center text-sm font-bold text-primary">Ver encuentro con {state.users[m.friendId]?.name}</Link>)}
       <div className="flex flex-wrap gap-2">

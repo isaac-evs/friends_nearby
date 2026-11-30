@@ -28,7 +28,7 @@ test.describe('ranking de siempre: obligatorio; el global solo con modo abierto'
     await expect(scopeGroup(page)).toHaveCount(0)
     await expect(page.getByText('El ranking global aparece cuando activas el modo abierto')).toBeVisible()
     await expect(page.getByRole('link', { name: 'tu perfil' })).toHaveAttribute('href', '/perfil')
-    await expect(page.getByText('XP total · tus amigos')).toBeVisible()
+    await expect(page.getByText('XP total, tus amigos')).toBeVisible()
     await expect(items(page)).toHaveCount(7) // tú (obligatorio) + 6 amigos
     const names = ['Nico', 'Mau', 'Tú', 'Sofi', 'Dani', 'Regina', 'Leo']
     for (const [i, n] of names.entries()) await expect(items(page).nth(i)).toContainText(n)
@@ -42,7 +42,7 @@ test.describe('ranking de siempre: obligatorio; el global solo con modo abierto'
     await enableOpenMode(page)
     await goRanking(page)
     await expect(scope(page, 'Global')).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByText('XP total · toda la gente')).toBeVisible()
+    await expect(page.getByText('XP total, toda la gente')).toBeVisible()
     await expect(items(page)).toHaveCount(11) // 10 + tu fila
     await expect(items(page).nth(0)).toContainText('Ximena Torres') // alguien que NO es tu amiga
     await expect(items(page).nth(0)).toContainText('Nivel 21')

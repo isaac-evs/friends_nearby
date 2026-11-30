@@ -15,12 +15,12 @@ function Panel() {
   return (
     <div className="flex flex-col gap-5">
       <section aria-label="Día" className="flex flex-col gap-2">
-        <h3 className="text-meta font-bold">Día · {dayLabel(state.dayOffset)}</h3>
+        <h3 className="text-meta font-bold">Día, {dayLabel(state.dayOffset)}</h3>
         <p className="text-caption text-muted">Qué día ver de planes y eventos. Tus amigos cercanos se ven siempre.</p>
         <DayChips wrap />
       </section>
       <section aria-label="Rango" className="flex flex-col gap-2">
-        <h3 className="text-meta font-bold">Rango de búsqueda · {radiusLabel(state.radiusM)}</h3>
+        <h3 className="text-meta font-bold">Rango de búsqueda, {radiusLabel(state.radiusM)}</h3>
         <p className="text-caption text-muted">Solo ves planes, eventos y amigos dentro de este rango. Se mide desde tu ubicación aproximada.</p>
         <RangeOptions />
       </section>

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { api, ME_ID } from '@/api/client'
 import { useApp } from '@/app/store'
 import { useNow } from '@/app/hooks'
-import { applyPrefs, badgeOf, buildFeed, withoutDismissed, DEFAULT_PREFS, groupFeed, needsAction, type NotificationItem, type NotificationPrefs, type PrefKey } from '@/lib/notifications'
+import { applyPrefs, badgeOf, buildFeed, withoutDismissed, DEFAULT_PREFS, groupFeed, messageNotifId, needsAction, type NotificationItem, type NotificationPrefs, type PrefKey } from '@/lib/notifications'
 
 // Preferencias y "leído hasta": se comparten entre la campana, la pantalla y el menú.
 const listeners = new Set<() => void>()
@@ -11,6 +11,15 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 let version = 0
 const snapshot = () => version
 const bump = () => { version++; emit() }
+
+/** Con el chat de un plan abierto, sus mensajes ya se están viendo: se marcan como vistos y no llegan a la campana ni al badge. */
+export function markChatSeen(userId: string, planId: string, timeline: readonly { userId: string; at: string }[] | undefined, me: string = ME_ID) {
+  const ids = (timeline ?? []).filter((m) => m.userId !== me).map((m) => messageNotifId(planId, m))
+  const have = api.notifications.dismissed(userId)
+  if (ids.every((id) => have.includes(id))) return
+  api.notifications.setDismissed(userId, [...new Set([...have, ...ids])])
+  bump()
+}
 
 /**
  * Centro de notificaciones: lo que espera tu respuesta (`count`, el badge numérico), lo nuevo que no pide nada (`dot`)

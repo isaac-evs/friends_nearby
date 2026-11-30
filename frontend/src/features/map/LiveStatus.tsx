@@ -11,7 +11,7 @@ import { WhoSeesSheet } from './WhoSeesSheet'
  * ubicación guardada con "hace cuánto".
  */
 export function LiveStatus({ className }: { className?: string }) {
-  const { state, connected } = useApp()
+  const { state, connected, locationIssue } = useApp()
   const visible = usePageVisible()
   const now = useNow()
   const [open, setOpen] = useState(false)
@@ -22,7 +22,9 @@ export function LiveStatus({ className }: { className?: string }) {
   let text = n === 0 ? 'Nadie ve tu ubicación' : `Te ven ${n} ${n === 1 ? 'cercano' : 'cercanos'}`
   // Compartir la ubicación exacta es lo más sensible: siempre se dice en voz alta mientras dura.
   if (sharing > 0) text = `Exacta con ${sharing} ${sharing === 1 ? 'amigo' : 'amigos'}`
-  if (!connected || !visible || state.location.status !== 'granted') { icon = <RadioTower aria-hidden="true" size={14} />; text = 'Desconectado · se guarda tu última ubicación' }
+  if (!connected || !visible || state.location.status !== 'granted') { icon = <RadioTower aria-hidden="true" size={14} />; text = 'Desconectado, se guarda tu última ubicación' }
+  // Si el dispositivo no entrega tu ubicación, NO se está compartiendo nada en vivo: se dice tal cual (y por qué).
+  else if (locationIssue) { icon = <RadioTower aria-hidden="true" size={14} className="text-danger" />; text = locationIssue.code === 1 ? 'Ubicación bloqueada, se guarda tu última' : 'Sin señal de ubicación, se guarda tu última' }
 
   return (
     <>
