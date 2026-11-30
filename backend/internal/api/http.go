@@ -45,6 +45,11 @@ func (r *request) decode(dst any) error {
 
 func (h *Handler) handleHTTP(ctx context.Context, ev events.APIGatewayV2HTTPRequest) httpResp {
 	method := ev.RequestContext.HTTP.Method
+	// CORS preflight carries no token. API Gateway adds the CORS headers itself,
+	// but the catch-all route sends OPTIONS here, so answer before any auth check.
+	if method == "OPTIONS" {
+		return httpResp{StatusCode: 204}
+	}
 	path := strings.TrimSuffix(ev.RawPath, "/")
 	if path == "" {
 		path = "/"
