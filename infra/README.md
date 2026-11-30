@@ -99,7 +99,8 @@ infra/
 ├── outputs.tf         # API URLs, CDN domain, bucket/queue names
 ├── versions.tf        # terraform + provider versions
 ├── scripts/
-│   └── build-lambdas.sh   # builds ../backend (Go) into .build/{api,worker}.zip
+│   ├── build-lambdas.sh   # builds ../backend (Go) into .build/{api,worker}.zip
+│   └── deploy-frontend.sh # builds ../frontend and publishes it to the website bucket
 ├── docs/
 │   └── architecture.mmd
 └── modules/
@@ -109,7 +110,9 @@ infra/
     ├── cache/         # ElastiCache Redis (locations, pub/sub)
     ├── database/      # DynamoDB: users, friendships, ws connections
     ├── messaging/     # SQS events queue + DLQ
-    └── storage/       # S3 media + history buckets, CloudFront CDN
+    ├── mail/          # SES sender identity (password-reset email; optional)
+    ├── storage/       # S3 media + history buckets, CloudFront CDN (photos)
+    └── website/       # S3 + CloudFront hosting for the React app (SPA fallback)
 ```
 
 ## Usage
@@ -125,6 +128,30 @@ terraform apply
 ```
 
 Override defaults with a `terraform.tfvars` (git-ignored), e.g. `environment = "prod"`.
+
+## Deploy the website
+
+After `terraform apply`:
+```sh
+infra/scripts/deploy-frontend.sh   # npm build -> s3 sync -> CloudFront invalidation
+terraform -chdir=infra output website_url
+```
+Re-run the script whenever the frontend changes. The URL is `https://<id>.cloudfront.net`; a new distribution can take a few minutes to start serving.
+
+## Password-reset email (optional)
+
+Disabled by default. The backend sends reset links through the SES HTTPS API, and the Lambda sits in a private VPC, so enabling it adds a NAT gateway (~$32/month) plus an SES identity:
+
+```sh
+echo 'mail_from = "you@yourdomain.com"' >> infra/terraform.tfvars   # git-ignored
+terraform apply
+```
+AWS then emails a verification link to that address; click it. New SES accounts are in the sandbox (recipients must be verified too) until you request production access. Remove the variable and re-apply to drop the NAT.
+
+## Security defaults
+
+- CORS allows only the deployed website plus `cors_origins` (default `http://localhost:5173`); set `cors_origins` to add more.
+- HTTP API is throttled (100 req/s, burst 200); `/auth/register|login|forgot|reset` are throttled harder (5 req/s, burst 10).
 
 ## Notes
 

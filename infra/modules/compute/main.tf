@@ -35,9 +35,10 @@ resource "aws_iam_role_policy_attachment" "api_vpc" {
 
 data "aws_iam_policy_document" "api" {
   statement {
-    actions = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchGetItem", "dynamodb:BatchWriteItem"]
+    actions = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchGetItem", "dynamodb:BatchWriteItem", "dynamodb:ConditionCheckItem"]
     resources = [
       var.users_table_arn,
+      var.social_table_arn,
       var.friendships_table_arn, "${var.friendships_table_arn}/index/*",
       var.connections_table_arn, "${var.connections_table_arn}/index/*",
     ]
@@ -49,6 +50,13 @@ data "aws_iam_policy_document" "api" {
   statement {
     actions   = ["s3:PutObject", "s3:GetObject"]
     resources = ["${var.media_bucket_arn}/*"]
+  }
+  dynamic "statement" {
+    for_each = var.ses_identity_arn == "" ? [] : [1]
+    content {
+      actions   = ["ses:SendEmail"]
+      resources = [var.ses_identity_arn]
+    }
   }
   statement {
     actions   = ["execute-api:ManageConnections"]
@@ -87,6 +95,9 @@ resource "aws_lambda_function" "api" {
       USERS_TABLE          = var.users_table_name
       FRIENDSHIPS_TABLE    = var.friendships_table_name
       CONNECTIONS_TABLE    = var.connections_table_name
+      SOCIAL_TABLE         = var.social_table_name
+      FRONTEND_URL         = var.frontend_url
+      MAIL_FROM            = var.mail_from
       REDIS_HOST           = var.redis_endpoint
       REDIS_PORT           = "6379"
       REDIS_TLS            = "true"

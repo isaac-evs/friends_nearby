@@ -5,3 +5,6 @@ output "media_bucket" { value = module.storage.media_bucket_id }
 output "history_bucket" { value = module.storage.history_bucket_id }
 output "events_queue_url" { value = module.messaging.queue_url }
 output "redis_endpoint" { value = module.cache.endpoint }
+output "website_url" { value = module.website.url }
+output "website_bucket" { value = module.website.bucket }
+output "website_distribution_id" { value = module.website.distribution_id }
