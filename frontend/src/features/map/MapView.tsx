@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Map, { AttributionControl, Marker, Source, Layer, type MapRef } from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import '@/lib/maplibre-worker'
 import { Crosshair, Minus, Plus } from 'lucide-react'
 import { ClusterMarker, EventMarker, EVENT_PIN_OFFSET, MeMarker, PersonMarker, PLAN_PIN_OFFSET, PlanMarker } from '@/design'
 import { eventLook, PLAN_CATEGORIES } from '@/lib/category'
