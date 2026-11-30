@@ -57,3 +57,27 @@ resource "aws_dynamodb_table" "connections" {
     enabled        = true
   }
 }
+
+# Social data: profiles/preferences/progress, plans, events, matches, reports,
+# recovery tokens, ranking. Single-table design, so no GSIs.
+resource "aws_dynamodb_table" "social" {
+  name         = "${var.name}-social"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "pk"
+  range_key    = "sk"
+  attribute {
+    name = "pk"
+    type = "S"
+  }
+  attribute {
+    name = "sk"
+    type = "S"
+  }
+  # Cleans up action receipts (requests#<uuid>, 24h)
+  ttl {
+    attribute_name = "expires_at"
+    enabled        = true
+  }
+  point_in_time_recovery { enabled = true }
+  server_side_encryption { enabled = true }
+}

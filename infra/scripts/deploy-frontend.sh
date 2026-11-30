@@ -10,7 +10,8 @@ dist="$(tf website_distribution_id)"
 
 cd "$root/frontend"
 [ -d node_modules ] || npm ci
-npm run build
+# API URLs are baked in at build time (no secrets: VITE_* ends up in the browser)
+VITE_API_URL="$(tf http_api_url)" VITE_WS_URL="$(tf websocket_url)" npm run build
 
 aws s3 sync dist/ "s3://$bucket/" --delete
 aws cloudfront create-invalidation --distribution-id "$dist" --paths '/*' >/dev/null

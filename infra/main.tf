@@ -48,6 +48,9 @@ module "compute" {
   friendships_table_arn  = module.database.friendships_table_arn
   connections_table_name = module.database.connections_table_name
   connections_table_arn  = module.database.connections_table_arn
+  social_table_name      = module.database.social_table_name
+  social_table_arn       = module.database.social_table_arn
+  frontend_url           = module.website.url
 
   redis_endpoint = module.cache.endpoint
   queue_url      = module.messaging.queue_url
