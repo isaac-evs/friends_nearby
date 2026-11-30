@@ -51,6 +51,7 @@ test('un fallo al refrescar conserva la escritura confirmada',async({page,reques
  await page.goto('/entrar');await page.getByLabel('Correo').fill(a.username+'@example.com');await page.getByLabel('Contraseña',{exact:true}).fill('password123');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).not.toHaveURL(/entrar/)
  await page.goto('/perfil/editar');await expect(page.getByRole('heading',{name:/Editar perfil/})).toBeVisible()
  await page.route('**/app/state*',route=>route.abort())
+ await page.getByRole('button',{name:'Editar nombre'}).click()
  await page.getByLabel('Nombre',{exact:true}).fill('Nombre confirmado')
  await page.getByRole('button',{name:'Guardar nombre',exact:true}).click()
  await expect(page.getByText('Nombre actualizado',{exact:true})).toBeVisible()
@@ -65,7 +66,7 @@ test('publicar desde la interfaz conserva el lugar público elegido',async({page
  await page.getByRole('button',{name:'Elegir en el mapa',exact:true}).click()
  await page.getByRole('button',{name:'Mover 100 m al norte'}).click()
  await page.getByRole('button',{name:'Usar este lugar'}).click()
- await page.getByRole('button',{name:/^Publicar plan ·/}).click()
+ await page.getByRole('button',{name:/^Publicar plan:/}).click()
  await expect(page).not.toHaveURL(/publicar/)
  const r=await request.get(base+'/app/state',{headers:{Authorization:'Bearer '+a.token}});const plans=(await r.json()).plans
  expect(plans).toHaveLength(1);expect(plans[0].place.name).toBe('Parque público');expect(plans[0].place.center.lat).not.toBe(19.432)

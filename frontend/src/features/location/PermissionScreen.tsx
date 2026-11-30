@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { inkOf } from '@/lib/category'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Clock, MapPin, Eye } from 'lucide-react'
 import { Button, Notice } from '@/design'
@@ -104,7 +105,7 @@ function Layout({ children }: { children: React.ReactNode }) {
 function Point({ tile, icon, children }: { tile: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-3.5">
-      <span className={`flex size-[42px] flex-none items-center justify-center rounded-[13px] border border-line text-ink ${tile}`}>{icon}</span>
+      <span className={`flex size-[42px] flex-none items-center justify-center ${inkOf(tile)}`}>{icon}</span>
       <p className="text-sm leading-snug text-text">{children}</p>
     </li>
   )

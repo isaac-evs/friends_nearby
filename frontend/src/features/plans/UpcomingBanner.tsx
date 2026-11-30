@@ -26,11 +26,11 @@ export function UpcomingBanner({ compact, className }: { compact?: boolean; clas
   const p = live ?? soon
   if (!p) return null
   const urgent = !live && minutesUntilStart(p, now) <= 15
-  const left = countdownLabel(p, now).replace(/^en curso · /, '')
+  const left = countdownLabel(p, now).replace(/^en curso, /, '')
 
   return (
     <Card compact={compact} className={className} tone={live ? 'live' : urgent ? 'urgent' : 'soon'} href={p.href} onHide={() => setHidden((h) => [...h, live ? `live:${p.key}` : p.key])}
-      kicker={live ? 'En curso' : urgent ? 'Va a empezar' : 'Próximo'} title={p.title} meta={live ? left : `${left} · ${p.placeName}`} />
+      kicker={live ? 'En curso' : urgent ? 'Va a empezar' : 'Próximo'} title={p.title} meta={live ? left : `${left}, ${p.placeName}`} />
   )
 }
 

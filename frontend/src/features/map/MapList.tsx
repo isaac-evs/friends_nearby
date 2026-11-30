@@ -24,11 +24,11 @@ export function MapList({ items, emptyHint, onLocate, selectedId }: { items: Map
             <div className="flex items-center gap-3">
               <Avatar userId={it.user.id} name={it.user.name} size={44} src={it.user.avatarUrl} />
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[15px] font-bold">{it.user.name} · {it.plan ? 'con plan' : 'sin plan'}</span>
-                <span className="text-caption text-muted">Amigo cercano · {it.exact ? `ubicación exacta compartida hasta las ${timeLabel(it.exactUntil!)}` : `${formatNearby(it.distanceM)}${staleLabel(it.updatedAt) ? ` · ${staleLabel(it.updatedAt)}` : ''}`}</span>
+                <span className="text-[15px] font-bold">{it.user.name}, {it.plan ? 'con plan' : 'sin plan'}</span>
+                <span className="text-caption text-muted">Amigo cercano, {it.exact ? `ubicación exacta compartida hasta las ${timeLabel(it.exactUntil!)}` : `${formatNearby(it.distanceM)}${staleLabel(it.updatedAt) ? `, ${staleLabel(it.updatedAt)}` : ''}`}</span>
               </div>
             </div>
-            <p className="text-sm font-bold">{it.plan ? `${it.plan.line} · ${it.plan.place.name}` : 'Sin plan por ahora.'}</p>
+            <p className="text-sm font-bold">{it.plan ? `${it.plan.line}, ${it.plan.place.name}` : 'Sin plan por ahora.'}</p>
             <div className="flex gap-2">
               {locate(it.id)}
               <ButtonLink to={`/u/${it.user.id}`} className="h-11 flex-1 rounded-md text-sm">Ver perfil</ButtonLink>
@@ -39,13 +39,13 @@ export function MapList({ items, emptyHint, onLocate, selectedId }: { items: Map
             <div className="flex items-center gap-3">
               <Avatar userId={it.user.id} name={it.user.name} size={44} src={it.user.avatarUrl} />
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[15px] font-bold">{it.user.name} · {PLAN_CATEGORIES[it.plan.category].label}</span>
-                <span className="text-caption text-muted">{it.place.name} · a {formatApproxDistance(it.distanceM)}</span>
+                <span className="text-[15px] font-bold">{it.user.name}, {PLAN_CATEGORIES[it.plan.category].label}</span>
+                <span className="text-caption text-muted">{it.place.name}, a {formatApproxDistance(it.distanceM)}</span>
               </div>
               <Pill tone="primary">Lugar exacto</Pill>
             </div>
             <p className="text-sm font-bold">{it.plan.line}</p>
-            <p className="text-caption font-semibold text-text">{startLabel(it.plan.startsAt, now)} · dura {durationText(it.plan.durationMin)} · {countdownLabel(it.plan, now)}</p>
+            <p className="text-caption font-semibold text-text">{startLabel(it.plan.startsAt, now)}, dura {durationText(it.plan.durationMin)}, {countdownLabel(it.plan, now)}</p>
             <div className="flex gap-2">
               {locate(it.id)}
               {!it.joined && <JoinButton plan={it.plan} className="h-11 flex-1 rounded-md text-sm" />}
@@ -58,11 +58,11 @@ export function MapList({ items, emptyHint, onLocate, selectedId }: { items: Map
               <span aria-hidden="true" className="flex items-center justify-center text-ink">{EVENT_TYPES[it.event.type].icon({ size: 22, strokeWidth: 2.2 })}</span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[15px] font-bold">{it.event.title}</span>
-                <span className="text-caption text-muted">{it.event.placeName} · {eventRange(it.event)} · {formatApproxDistance(it.distanceM)}</span>
+                <span className="text-caption text-muted">{it.event.placeName}, {eventRange(it.event)}, {formatApproxDistance(it.distanceM)}</span>
               </div>
               <Pill tone="muted" className="bg-cat-musica">Evento</Pill>
             </div>
-            <p className="text-sm font-bold">{it.event.going} van · cupo {it.event.capacity}</p>
+            <p className="text-sm font-bold">{it.event.going} van, cupo {it.event.capacity}</p>
             <div className="flex gap-2">
               {locate(it.id)}
               <ButtonLink to={`/evento/${it.event.id}`} className="h-11 flex-1 rounded-md text-sm">Ver evento</ButtonLink>

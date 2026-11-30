@@ -26,7 +26,7 @@ export function ExactSheet({ userId, onClose }: { userId: string | null; onClose
   const pending = state.exactPending.includes(userId)
 
   return (
-    <ModalSheet open title={`Ubicación exacta · ${first}`} onClose={onClose}>
+    <ModalSheet open title={`Ubicación exacta, ${first}`} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p className="text-sm leading-normal text-text">Solo {first} ve tu punto exacto y solo mientras dure. Se apaga sola y puedes cortarla cuando quieras.</p>
 

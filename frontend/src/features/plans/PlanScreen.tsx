@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronDown, MapPin, MessageCircle, Navigation } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Clock, MapPin, MessageCircle, Navigation, UserCheck, UserPlus, UserRound } from 'lucide-react'
 import { Avatar, Button, IconButton, ModalSheet, Pill, SearchField, matchesName, useToast } from '@/design'
 import { useActions, useApp } from '@/app/store'
-import { useClock, useIsDesktop } from '@/app/hooks'
+import { useClock, useIsDesktop, useRouteState } from '@/app/hooks'
 import { ME_ID } from '@/api/me'
 import { api } from '@/api/client'
 import { PLAN_CATEGORIES } from '@/lib/category'
 import { formatApproxDistance, formatFriendDistance } from '@/lib/format'
 import { distanceM } from '@/lib/geo'
 import { arrivalXP, arrivedLabel, dueAt, joinedInProgress, leavePenalty, lobbyPhase, sortRoster } from '@/lib/lifecycle'
-import { countdownLabel, durationText, minutesUntilStart, planPhase, startLabel } from '@/lib/planTime'
+import { countdownLabel, durationText, minutesUntilStart, planEnd, planPhase, startLabel } from '@/lib/planTime'
 import { cn } from '@/lib/cn'
 import { JoinButton } from '@/features/map/JoinButton'
 import { directionsHref, type MyPlan } from './useMyPlans'
 import { ChatPanel } from './ChatPanel'
+import { InviteFriendsButton } from '@/features/publish/InviteSheet'
 import { CancelSheet, EditTimeSheet, FinishSheet } from './PlansScreen'
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -92,12 +93,12 @@ export function PlanScreen() {
           <section className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               {live
-                ? <Pill tone="live" className="gap-1.5 py-1"><span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-success motion-reduce:animate-none" />En curso · {countdownLabel(plan, now).replace(/^en curso · /, '')}</Pill>
+                ? <Pill tone="live" className="gap-1.5 py-1"><span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-success motion-reduce:animate-none" />En curso, {countdownLabel(plan, now).replace(/^en curso, /, '')}</Pill>
                 : <Pill tone="muted" className={status.cls}>{status.label}</Pill>}
-              <span className="text-caption font-bold text-muted">{cat.label}{author ? ` · ${organizer ? 'Lo organizas tú' : author.name}` : ''}</span>
+              <span className="text-caption font-bold text-muted">{cat.label}{author ? `, ${organizer ? 'Lo organizas tú' : author.name}` : ''}</span>
             </div>
             <h2 className="text-[26px] leading-tight font-extrabold tracking-[-0.6px]">{plan.line}</h2>
-            <p className="text-base font-bold">{startLabel(plan.startsAt, now)} · dura {durationText(plan.durationMin)}</p>
+            <p className="text-base font-bold">{startLabel(plan.startsAt, now)}, dura {durationText(plan.durationMin)}</p>
             {!live && <p className="text-sm font-bold text-accent-text">{countdownLabel(plan, now)[0]!.toUpperCase() + countdownLabel(plan, now).slice(1)}</p>}
           </section>
 
@@ -105,13 +106,13 @@ export function PlanScreen() {
             <MapPin aria-hidden="true" size={20} className="flex-none text-primary" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-base font-extrabold">{plan.place.name}</span>
-              <span className="truncate text-caption font-semibold text-muted">{plan.place.address ? `${plan.place.address} · ` : ''}a {formatApproxDistance(distanceM(state.location.center, plan.place.center))} de ti</span>
+              <span className="truncate text-caption font-semibold text-muted">{plan.place.address ? `${plan.place.address}, ` : ''}a {formatApproxDistance(distanceM(state.location.center, plan.place.center))} de ti</span>
             </div>
             <a href={way.href} target="_blank" rel="noopener noreferrer" aria-label="Cómo llegar (abre tu app de mapas en otra pestaña)" className="flex size-11 flex-none items-center justify-center text-primary"><Navigation aria-hidden="true" size={24} strokeWidth={2.4} /></a>
           </section>
 
           <div className="lg:col-start-2 lg:row-span-4 lg:row-start-1">
-            <Going plan={plan} roster={roster} lobbyOpen={member && lobby === 'open'} arrived={!!mine?.arrivedAt} />
+            <Going plan={plan} roster={roster} lobbyOpen={member && lobby === 'open'} graceOpen={member && lobby === 'over' && now - planEnd(plan) <= CONFIRM_GRACE_MS} arrived={!!mine?.arrivedAt} canInvite={phase !== 'ended' && !past && (organizer || (plan.joinPolicy === 'friends_and_guests' && member))} />
           </div>
 
           {phase === 'ended'
@@ -124,28 +125,31 @@ export function PlanScreen() {
 }
 
 /** Desde cuántas personas aparece el buscador. */
-const SEARCH_FROM = 6
+const SEARCH_FROM = 1
 
 type PlanT = ReturnType<typeof useApp>['state']['plans'][number]
 
 /** Quiénes van: fotos + lista que se abre. Con el lobby abierto: quién ya llegó y a cuánto del lugar está quien aún no. */
-function Going({ plan, roster, lobbyOpen, arrived }: { plan: PlanT; roster: ReturnType<typeof sortRoster>; lobbyOpen: boolean; arrived: boolean }) {
+/** Tras terminar el plan quedan 30 min para confirmar a quien llegó pero no pudo verificarse (mismo margen que el servidor antes de dar una falta). */
+const CONFIRM_GRACE_MS = 30 * 60_000
+
+function Going({ plan, roster, lobbyOpen, graceOpen, arrived, canInvite }: { plan: PlanT; roster: ReturnType<typeof sortRoster>; lobbyOpen: boolean; graceOpen: boolean; arrived: boolean; canInvite: boolean }) {
   const { state } = useApp()
-  const { confirmArrival } = useActions()
+  const { confirmArrival, setFriendStatus } = useActions()
   const toast = useToast()
   const desktop = useIsDesktop()
-  const [open, setOpen] = useState(lobbyOpen || desktop)
-  const [q, setQ] = useState('')
+  const [open, setOpen] = useRouteState('goingOpen', lobbyOpen || desktop)
+  const [q, setQ] = useRouteState('goingQ', '')
   const organizerView = plan.authorId === ME_ID
-  const rows = roster.length ? roster : [plan.authorId, ...(plan.memberIds ?? [])].map((userId) => ({ userId, organizer: userId === plan.authorId } as ReturnType<typeof sortRoster>[number]))
+  const rows = roster.length ? roster : [...new Set([plan.authorId, ...(plan.memberIds ?? [])])].map((userId) => ({ userId, organizer: userId === plan.authorId } as ReturnType<typeof sortRoster>[number]))
   const shown = rows.slice(0, 5)
   const arrivedN = rows.filter((r) => r.arrivedAt).length
   const detailed = roster.length > 0
   return (
     <section aria-label="Quiénes van" className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3.5 shadow-sm">
-      <button type="button" aria-expanded={open} aria-controls="going-list" onClick={() => setOpen((v) => !v)} className="flex min-h-11 w-full items-center gap-3 text-left">
+      <button type="button" aria-expanded={open} aria-controls="going-list" onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center gap-3 text-left">
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="text-meta font-bold">Quiénes van · {rows.length}{plan.capacity ? ` de ${plan.capacity}` : ''}{lobbyOpen && detailed ? ` · ${arrivedN} ya llegaron` : ''}</span>
+          <span className="text-meta font-bold">Quiénes van, {rows.length}{plan.capacity ? ` de ${plan.capacity}` : ''}{lobbyOpen && detailed ? `, ${arrivedN} ya llegaron` : ''}</span>
           <span className="flex items-center">
             {shown.map((r, i) => {
               const u = state.users[r.userId]
@@ -168,28 +172,41 @@ function Going({ plan, roster, lobbyOpen, arrived }: { plan: PlanT; roster: Retu
               const name = you ? 'Tú' : (u?.name ?? 'Alguien')
               let line: { text: string; cls: string } | null = null
               const dist = r.distanceM !== undefined || you ? `A ${formatFriendDistance(r.distanceM ?? distanceM(state.location.center, plan.place.center))} del lugar` : null
-              if (r.arrivedAt) line = { text: `${arrivedLabel(dueAt(plan.startsAt, r.joinedAt), r.arrivedAt, you)}${r.confirmedBy ? ` · lo confirmó ${state.users[r.confirmedBy]?.name ?? 'alguien'}` : ''}`, cls: 'font-bold text-success-text' }
+              if (r.arrivedAt) line = { text: `${arrivedLabel(dueAt(plan.startsAt, r.joinedAt), r.arrivedAt, you)}${r.confirmedBy ? `, lo confirmó ${state.users[r.confirmedBy]?.name ?? 'alguien'}` : ''}`, cls: 'font-bold text-success-text' }
               else if (lobbyOpen) {
                 const late = joinedInProgress(plan.startsAt, r.joinedAt) ? 0 : Math.floor((Date.now() - new Date(dueAt(plan.startsAt, r.joinedAt)).getTime()) / 60_000)
-                line = { text: `No verificado${late >= 1 ? ` · va tarde (${late} min)` : ''}${dist ? ` · ${dist}` : ''}`, cls: late >= 1 ? 'font-semibold text-danger' : 'text-muted' }
+                line = { text: `No verificado${late >= 1 ? `, va tarde (${late} min)` : ''}${dist ? `, ${dist}` : ''}`, cls: late >= 1 ? 'font-semibold text-danger' : 'text-muted' }
               }
               return (
                 <li key={r.userId} className={cn('flex min-h-14 items-center gap-3 rounded-md border px-2.5 py-1.5', r.arrivedAt ? 'border-transparent bg-cat-musica' : 'border-line bg-surface-muted')}>
                   <Avatar userId={r.userId} name={u?.name ?? '?'} size={34} src={u?.avatarUrl} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-bold">{name}{r.organizer ? ' · organiza' : ''}</span>
+                    <span className="truncate text-sm font-bold">{name}{r.organizer ? ', organiza' : ''}</span>
                     {line && <span className={cn('text-caption', line.cls)}>{r.arrivedAt && <Check aria-hidden="true" size={12} strokeWidth={3} className="mr-1 inline" />}{line.text}</span>}
                   </span>
-                  {lobbyOpen && (arrived || organizerView) && !r.arrivedAt && !you && (
+                  {!you && (() => {
+                    const st = state.friendships[r.userId]?.status ?? 'none'
+                    const icon = 'flex size-11 shrink-0 items-center justify-center rounded-full text-primary'
+                    return (
+                      <>
+                        {st === 'none' && <button type="button" aria-label={`Agregar a ${name} como amigo`} onClick={async () => { if (await setFriendStatus(r.userId, 'requested_out')) toast(`Solicitud enviada a ${name}`) }} className={icon}><UserPlus aria-hidden="true" size={20} /></button>}
+                        {st === 'requested_out' && <span role="img" aria-label={`Solicitud enviada a ${name}`} className="flex size-11 shrink-0 items-center justify-center text-muted"><Clock aria-hidden="true" size={20} /></span>}
+                        {st === 'requested_in' && <button type="button" aria-label={`Aceptar la solicitud de ${name}`} onClick={async () => { if (await setFriendStatus(r.userId, 'friends')) toast(`${name} ya es tu amigo`) }} className={icon}><UserCheck aria-hidden="true" size={20} /></button>}
+                        <Link to={`/u/${r.userId}`} aria-label={st === 'friends' ? `Ver perfil de ${name} y administrar la amistad` : `Ver perfil de ${name}`} className={`${icon} text-muted`}><UserRound aria-hidden="true" size={20} /></Link>
+                      </>
+                    )
+                  })()}
+                  {(lobbyOpen || graceOpen) && (arrived || organizerView) && !r.arrivedAt && !you && (
                     <Button variant="secondary" className="h-11 rounded-md px-3 text-caption" aria-label={`Confirmar que ${name} llegó`} onClick={async () => { if (await confirmArrival(plan.id, r.userId)) toast(`Confirmaste a ${name}`) }}><Check aria-hidden="true" size={14} strokeWidth={3} className="mr-1" />Confirmar</Button>
                   )}
                 </li>
               )
             })}
           </ul>
-          {lobbyOpen && (arrived || organizerView) && <p className="text-caption text-muted">Si alguien ya está ahí pero no pudo verificarse, toca Confirmar.</p>}
+          {(lobbyOpen || graceOpen) && (arrived || organizerView) && <p className="text-caption text-muted">{graceOpen ? 'El plan ya terminó. Tienes 30 minutos para confirmar a quien sí llegó y no pudo verificarse; después se le marca una falta.' : 'Si alguien ya está ahí pero no pudo verificarse, toca Confirmar.'}</p>}
         </div>
       )}
+      {canInvite && <InviteFriendsButton kind="plan" targetId={plan.id} title={plan.line} goingIds={rows.map((r) => r.userId)} className="h-11 w-full rounded-md text-sm" />}
     </section>
   )
 }
@@ -223,7 +240,7 @@ function Actions({ plan, organizer, member, arrivedAt, lobby, anyArrived }: {
       const pos = navigator.geolocation ? await readPosition() : null
       if (!pos && state.location.status !== 'granted') { setHelp('Tu ubicación está en modo manual o sin permiso, así que no podemos comprobar dónde estás. Activa la ubicación del dispositivo (Ubicación en tu perfil) o pide que te confirmen.'); return }
       const err = await checkIn(plan.id, pos ? { lat: pos.lat, lng: pos.lng } : null, pos?.accuracy)
-      if (typeof err === 'string') setHelp(err); else toast(err.punctuality ? `Llegaste ${err.punctuality} · +${err.xp} XP` : '¡Listo! Ya llegaste')
+      if (typeof err === 'string') setHelp(err); else toast(err.punctuality ? `Llegaste ${err.punctuality}, +${err.xp} XP` : '¡Listo! Ya llegaste')
     } catch (e) {
       const code = (e as GeolocationPositionError).code
       setHelp(code === 1 ? 'Permite la ubicación en tu navegador para verificar que llegaste.' : 'Tu dispositivo no pudo darnos tu ubicación.')

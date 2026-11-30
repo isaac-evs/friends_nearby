@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { inkOf } from '@/lib/category'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, EyeOff, Flag, MapPin, ShieldCheck } from 'lucide-react'
 import { Button, useToast } from '@/design'
@@ -71,7 +72,7 @@ export function OpenModeScreen() {
 function Point({ tile, icon, children }: { tile: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-3">
-      <span className={cn('flex size-10 flex-none items-center justify-center rounded-[12px] border border-line text-ink', tile)}>{icon}</span>
+      <span className={cn('flex size-10 flex-none items-center justify-center', inkOf(tile))}>{icon}</span>
       <span className="text-meta leading-snug font-medium [&_strong]:font-bold">{children}</span>
     </li>
   )

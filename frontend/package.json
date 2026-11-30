@@ -11,6 +11,8 @@
     "test": "TZ=America/Mexico_City vitest run",
     "test:e2e": "playwright test",
     "evidence": "node scripts/capture-evidence.mjs",
+    "icons": "node scripts/build-icons.mjs",
+    "logo": "node scripts/build-logo.mjs",
     "diagrams": "node scripts/render-diagrams.mjs"
   },
   "dependencies": {

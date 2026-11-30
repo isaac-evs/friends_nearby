@@ -31,7 +31,7 @@ export function ActivePlanCard({ className }: { className?: string }) {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-caption font-bold tracking-[0.8px] text-muted uppercase">Mi plan activo</span>
           <span className="truncate text-[15px] font-extrabold">{p.title}</span>
-          <span className="text-caption font-semibold text-text">{countdownLabel(p, now)} · {p.placeName}</span>
+          <span className="text-caption font-semibold text-text">{countdownLabel(p, now)}, {p.placeName}</span>
         </span>
         <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-muted" />
       </Link>

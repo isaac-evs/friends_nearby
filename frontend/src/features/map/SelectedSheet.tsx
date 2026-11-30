@@ -28,12 +28,12 @@ function EventSheet({ item, className }: { item: MapEventItem; className?: strin
         <span aria-hidden="true" className="flex shrink-0 items-center justify-center text-ink">{t.icon({ size: 26, strokeWidth: 2.2 })}</span>
         <div className="flex min-w-0 flex-1 flex-col gap-px">
           <span className="truncate text-base font-extrabold">{e.title}</span>
-          <span className="text-meta text-muted">{e.placeName} · a {formatApproxDistance(item.distanceM)}</span>
+          <span className="text-meta text-muted">{e.placeName}, a {formatApproxDistance(item.distanceM)}</span>
         </div>
         <Pill tone="surface" className="bg-cat-musica">Evento</Pill>
       </div>
       <h2 className="text-[19px] leading-tight font-extrabold">{eventRange(e)}</h2>
-      <p className="text-meta font-semibold text-text">{e.going} van · cupo {e.capacity}</p>
+      <p className="text-meta font-semibold text-text">{e.going} van, cupo {e.capacity}</p>
       <div className="grid grid-cols-2 gap-2">
         <ButtonLink to={`/evento/${e.id}`} variant="secondary" className="h-[46px] rounded-md text-sm">Ver evento</ButtonLink>
         <ButtonLink to={`/evento/${e.id}`} className="h-[46px] rounded-md text-sm">Me uno</ButtonLink>
@@ -55,18 +55,12 @@ function PersonSheet({ item, className }: { item: MapPerson; className?: string 
         <Avatar userId={user.id} name={user.name} size={48} src={user.avatarUrl} />
         <div className="flex min-w-0 flex-1 flex-col gap-px">
           <span className="text-base font-extrabold">{user.name}</span>
-          <span className="text-meta text-muted">Amigo cercano · {formatNearby(item.distanceM)}</span>
+          <span className="text-meta text-muted">Amigo cercano, {formatNearby(item.distanceM)}</span>
           {stale && <span className="text-caption text-muted">{stale}</span>}
         </div>
       </div>
       {exact && <p className="text-caption font-semibold text-text">Ubicación exacta compartida hasta las {timeLabel(exactUntil!)}</p>}
       {plan ? <PersonPlan item={item} plan={plan} /> : <PersonIdle item={item} />}
-      {!exact && (
-        <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border-2 border-dashed border-primary bg-approx-fill" />
-          <span className="text-caption font-medium text-muted">Círculo = ubicación aproximada. La exacta solo si tu amigo cercano la comparte.</span>
-        </div>
-      )}
     </BottomSheet>
   )
 }
@@ -94,7 +88,7 @@ function PersonPlan({ item, plan }: { item: MapPerson; plan: NonNullable<MapPers
   return (
     <>
       <h2 className="text-[19px] leading-tight font-extrabold">{plan.line}</h2>
-      <p className="text-meta font-semibold text-text">{startLabel(plan.startsAt, now)} · {countdownLabel(plan, now)} · {plan.place.name}</p>
+      <p className="text-meta font-semibold text-text">{startLabel(plan.startsAt, now)}, {countdownLabel(plan, now)}, {plan.place.name}</p>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" className="h-[46px] rounded-md text-sm" onClick={() => setDetail(true)}>Ver plan</Button>
         {joined ? <ButtonLink to={`/match/match-${plan.id}`} className="h-[46px] rounded-md text-sm">Ya jalaste</ButtonLink> : <JoinButton plan={plan} className="h-[46px] rounded-md text-sm" describedBy="sheet-why" />}
@@ -116,13 +110,13 @@ function PlanSheet({ item, className }: { item: MapPlan; className?: string }) {
       <div className="flex items-center gap-3">
         <Avatar userId={user.id} name={user.name} size={48} src={user.avatarUrl} />
         <div className="flex min-w-0 flex-1 flex-col gap-px">
-          <span className="text-base font-extrabold">{user.name} · {cat.label}</span>
-          <span className="text-meta text-muted">{place.name} · a {formatApproxDistance(item.distanceM)}</span>
+          <span className="text-base font-extrabold">{user.name}, {cat.label}</span>
+          <span className="text-meta text-muted">{place.name}, a {formatApproxDistance(item.distanceM)}</span>
         </div>
         <Pill tone="primary">Lugar exacto</Pill>
       </div>
       <h2 className="text-[21px] leading-tight font-extrabold">{plan.line}</h2>
-      <p className="text-meta font-semibold text-text">{startLabel(plan.startsAt, now)} · dura {durationText(plan.durationMin)} · {countdownLabel(plan, now)}</p>
+      <p className="text-meta font-semibold text-text">{startLabel(plan.startsAt, now)}, dura {durationText(plan.durationMin)}, {countdownLabel(plan, now)}</p>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" className="h-[46px] rounded-md text-sm" onClick={() => setDetail(true)}>Ver plan</Button>
         {joined ? (

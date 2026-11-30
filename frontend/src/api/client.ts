@@ -9,8 +9,25 @@ import { mockPlaces } from './mock/places'
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '')
 export const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws'
 const KEY = 'friends-nearby.token'
-export const getToken = () => sessionStorage.getItem(KEY)
-export function setToken(token: string | null) { if (token) sessionStorage.setItem(KEY, token); else sessionStorage.removeItem(KEY); window.dispatchEvent(new globalThis.Event('friends-auth-changed')) }
+/**
+ * La sesión vive en localStorage (no sessionStorage): un link abierto en otra pestaña o desde otra app (WhatsApp, Notas…)
+ * abre una pestaña nueva y debe encontrar la sesión ya iniciada. Si alguien venía con la sesión vieja en sessionStorage, se migra.
+ */
+export function getToken(): string | null {
+  try {
+    const t = localStorage.getItem(KEY)
+    if (t) return t
+    const old = sessionStorage.getItem(KEY)
+    if (old) { localStorage.setItem(KEY, old); sessionStorage.removeItem(KEY) }
+    return old
+  } catch { return null }
+}
+export function setToken(token: string | null) {
+  try { if (token) localStorage.setItem(KEY, token); else { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY) } } catch { /* sin storage */ }
+  window.dispatchEvent(new globalThis.Event('friends-auth-changed'))
+}
+// Entrar o salir en otra pestaña se refleja en esta.
+window.addEventListener('storage', (e) => { if (e.key === KEY) window.dispatchEvent(new globalThis.Event('friends-auth-changed')) })
 export class ApiError extends Error { constructor(message: string, public status: number, public code = '') { super(message) } }
 export async function request<T = unknown>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
   const token = getToken()

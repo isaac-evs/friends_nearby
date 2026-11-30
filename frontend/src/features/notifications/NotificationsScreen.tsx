@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, BellOff, CheckCheck, Settings2, Trash2 } from 'lucide-react'
+import { ArrowLeft, BellOff, CheckCheck, Clock, Settings2, Trash2 } from 'lucide-react'
 import { Avatar, Button, EmptyState, IconButton, ModalSheet, useToast } from '@/design'
 import { useActions, useApp } from '@/app/store'
 import { useIsDesktop } from '@/app/hooks'
 import { formatAgo, minutesLabel } from '@/lib/format'
-import { BUCKETS, bucketOf, namesLabel, needsAction, type NotificationGroup } from '@/lib/notifications'
+import { dueAt } from '@/lib/lifecycle'
+import { BUCKETS, arrivalPhrase, bucketOf, cap, namesLabel, needsAction, type NotificationGroup } from '@/lib/notifications'
 import { OpenModeSheet, useOpenModeReady } from '@/features/events/OpenModeSheet'
 import { useNotifications } from './useNotifications'
 
@@ -56,17 +57,17 @@ export function NotificationsScreen() {
     const who = g.userIds[0] ?? ''
     const names = namesLabel(g.userIds.map(name))
     const many = g.userIds.length > 1
-    const person = <Avatar userId={who} name={name(who)} size={40} src={state.users[who]?.avatarUrl} />
+    const person = <Link to={`/u/${who}`} aria-label={`Ver perfil de ${name(who)}`} className="flex shrink-0 rounded-full"><Avatar userId={who} name={name(who)} size={44} src={state.users[who]?.avatarUrl} /></Link>
     const dot = unread(g) && <span role="img" aria-label="Nuevo" className="size-2.5 shrink-0 rounded-full bg-accent" />
     const del = !needsAction(first) && (
       <button type="button" aria-label="Eliminar notificación" onClick={() => remove(g.items.map((i) => i.id))} className="-mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-muted"><Trash2 aria-hidden="true" size={18} /></button>
     )
     const head = (text: string, sub?: string) => (
       <div className="flex items-center gap-3">
-        {g.userIds.length > 0 ? person : <span aria-hidden="true" className="size-10 shrink-0 rounded-full bg-surface-sunken" />}
+        {g.userIds.length > 0 ? person : <Clock aria-hidden="true" size={24} className="mx-2 shrink-0 text-primary" />}
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[15px] font-bold lg:text-base">{text}</span>
-          {sub && <span className="text-caption text-muted">{sub}</span>}
+          <span className="text-[15px] font-bold lg:text-base">{cap(text)}</span>
+          {sub && <span className="text-caption text-muted">{cap(sub)}</span>}
         </div>
         {dot}
         {del}
@@ -82,7 +83,7 @@ export function NotificationsScreen() {
         const kind = first.inviteKind === 'plan' ? 'un plan' : 'un evento'
         return (
           <li key={g.key} className={card}>
-            {head(`${name(who)} te invitó a ${kind}`, `${quoted} · ${formatAgo(g.at, now)}`)}
+            {head(`${name(who)} te invitó a ${kind}`, `${quoted}, ${formatAgo(g.at, now)}`)}
             {why[first.inviteId!] && <p role="alert" className="text-caption font-semibold text-danger">{why[first.inviteId!]}</p>}
             {open ? (
               <div className={actions}>
@@ -106,7 +107,7 @@ export function NotificationsScreen() {
       case 'close':
         return (
           <li key={g.key} className={card}>
-            {head(name(who), 'quiere ser tu amigo cercano · se verían la ubicación aproximada')}
+            {head(name(who), 'quiere ser tu amigo cercano, se verían la ubicación aproximada')}
             <div className={actions}>
               <Button variant="secondary" aria-label={`Ahora no: ${name(who)} (amigo cercano)`} onClick={() => declineClose(who)}>Ahora no</Button>
               <Button aria-label={`Aceptar a ${name(who)} como amigo cercano`} onClick={async () => { if (!await acceptClose(who)) return; toast(`${name(who)} ya es amigo cercano`) }}>Aceptar</Button>
@@ -126,13 +127,18 @@ export function NotificationsScreen() {
       case 'reply':
         return <li key={g.key} className={card}>{head(`${name(who)} ${first.inviteStatus === 'accepted' ? 'aceptó tu invitación a' : 'no puede ir a'} ${quoted}`, formatAgo(g.at, now))}</li>
       case 'join':
-        return <li key={g.key} className={card}>{head(`${names} ${many ? 'se unieron' : 'se unió'} a tu plan`, `${quoted} · ${formatAgo(g.at, now)}`)}{planTo && link(planTo, 'Ver plan')}</li>
-      case 'checkin':
-        return <li key={g.key} className={card}>{head(`${names} ${many ? 'llegaron' : 'llegó'}`, `${quoted} · ${formatAgo(g.at, now)}`)}{planTo && link(planTo, 'Ver plan')}</li>
+        return <li key={g.key} className={card}>{head(`${names} ${many ? 'se unieron' : 'se unió'} a tu plan`, `${quoted}, ${formatAgo(g.at, now)}`)}{planTo && link(planTo, 'Ver plan')}</li>
+      case 'checkin': {
+        // Una sola persona: la frase completa ("Ana llegó a tiempo a las 7:50 a.m."); varias: solo quiénes.
+        const plan = state.plans.find((p) => p.id === g.planId)
+        const r = plan?.roster?.find((x) => x.userId === who)
+        const text = !many && plan && r?.arrivedAt ? `${names} ${arrivalPhrase(dueAt(plan.startsAt, r.joinedAt), r.arrivedAt)}` : `${names} ${many ? 'llegaron' : 'llegó'}`
+        return <li key={g.key} className={card}>{head(text, `${quoted}, ${formatAgo(g.at, now)}`)}{planTo && link(planTo, 'Ver plan')}</li>
+      }
       case 'message':
-        return <li key={g.key} className={card}>{head(`${name(who)}: "${first.text}"`, `${quoted} · ${formatAgo(g.at, now)}`)}{planTo && link(planTo, 'Abrir plan')}</li>
+        return <li key={g.key} className={card}>{head(`${name(who)}: "${first.text}"`, `${quoted}, ${formatAgo(g.at, now)}`)}{planTo && link(planTo, 'Abrir plan')}</li>
       case 'changed':
-        return <li key={g.key} className={card}>{head(`${name(who)} cambió la hora o el lugar`, `${quoted} · ${formatAgo(g.at, now)}`)}{planTo && link(planTo, 'Ver cambios')}</li>
+        return <li key={g.key} className={card}>{head(`${name(who)} cambió la hora o el lugar`, `${quoted}, ${formatAgo(g.at, now)}`)}{planTo && link(planTo, 'Ver cambios')}</li>
       case 'starts': {
         const plan = state.plans.find((p) => p.id === g.planId)
         const left = plan ? Math.max(1, (new Date(plan.startsAt).getTime() - now) / 60_000) : 10

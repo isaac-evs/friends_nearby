@@ -53,7 +53,7 @@ export function DesktopExplore() {
           controlsStyle={{ right: 22, bottom: 44 }}
         />
 
-        {/* Barra superior de ancho completo: configuración + búsqueda · filtros · cajón de lista (se pliega, a la izquierda) */}
+        {/* Barra superior de ancho completo: configuración + búsqueda, filtros, cajón de lista (se pliega, a la izquierda) */}
         <div className="pointer-events-none absolute inset-x-[22px] top-[22px] bottom-[22px] z-20 flex flex-col gap-2.5">
           {/* Igual que en móvil: configuración + búsqueda, y debajo los filtros (con "Ver como lista"). */}
           <div className="pointer-events-auto flex gap-2">
@@ -81,7 +81,7 @@ export function DesktopExplore() {
           >
             <div id="map-list-drawer" inert={!listOpen} className="pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-bg shadow-lg">
               <div className="flex shrink-0 items-center justify-between border-b border-line bg-surface px-4 py-2">
-                <h2 className="text-h3 font-extrabold">En lista · {items.length}</h2>
+                <h2 className="text-h3 font-extrabold">En lista, {items.length}</h2>
                 <button type="button" onClick={() => setListOpen(false)} aria-label="Ocultar lista" className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-muted">
                   <ChevronLeft aria-hidden="true" size={20} />
                 </button>
@@ -100,7 +100,7 @@ export function DesktopExplore() {
       <aside aria-label="Planes cerca" className="w-[360px] shrink-0 overflow-y-auto border-l border-line bg-surface p-[22px]">
         <div className="mb-6"><PlanTodayHeader /></div>
         <ActivePlanCard className="mb-4" />
-        <p className="mb-2 text-meta text-muted">{info.counter}</p>
+        {info.counter && <p className="mb-2 text-meta text-muted">{info.counter}</p>}
         <ExploreDeck compact onInfo={setInfo} />
       </aside>
     </div>

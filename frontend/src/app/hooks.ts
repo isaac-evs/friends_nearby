@@ -1,4 +1,25 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useNavigate } from 'react-router-dom'
+
+/**
+ * Estado de la pantalla que sobrevive a ir a otra y volver con "Volver": se guarda en la entrada del historial
+ * (la misma donde react-router guarda `location.state`). Sirve para hojas abiertas, búsquedas escritas, etc.
+ */
+export function useRouteState<T>(key: string, initial: T): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(() => (window.history.state?.usr?.[key] as T | undefined) ?? initial)
+  const set = (next: T) => {
+    setValue(next)
+    const h = window.history.state ?? {}
+    window.history.replaceState({ ...h, usr: { ...(h.usr ?? {}), [key]: next } }, '')
+  }
+  return [value, set]
+}
+
+/** "Volver" que de verdad regresa a donde estabas; si la pantalla se abrió directo (un link), va a `fallback` en vez de salirse de la app. */
+export function useBack(fallback = '/') {
+  const nav = useNavigate()
+  return () => { if ((window.history.state?.idx ?? 0) > 0) nav(-1); else nav(fallback, { replace: true }) }
+}
 
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(

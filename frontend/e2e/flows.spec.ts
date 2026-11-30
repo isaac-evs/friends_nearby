@@ -57,10 +57,10 @@ test.describe('flujos principales (mock)', () => {
     await page.getByRole('button', { name: 'Deporte', exact: true }).click()
     await page.getByRole('button', { name: 'Me uno', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Social Run 5K en Colomos' })).toBeVisible()
-    await page.getByRole('button', { name: /^Me uno · / }).click()
+    await page.getByRole('button', { name: /^Me uno / }).click()
     await expect(page.getByText('¡Estás dentro!')).toBeVisible()
     await page.getByRole('button', { name: 'Salirme' }).click()
-    await expect(page.getByRole('button', { name: /^Me uno · / })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Me uno / })).toBeVisible()
   })
 
   test('publicar plan y crear evento validan campos', async ({ page }) => {
@@ -160,14 +160,13 @@ test.describe('mapa', () => {
     await page.getByRole('button', { name: 'Activar modo abierto' }).click()
     await page.goto('/mapa?sel=chill-nico')
     if (info.project.name === 'desktop') {
-      await expect(page.getByText('Círculo = ubicación aproximada')).toBeVisible()
-      await page.getByRole('button', { name: /Social Run/ }).click()
+      // La leyenda ya vive en el mapa (botón de información): la hoja del amigo no la repite.
       await expect(page.getByText('Círculo = ubicación aproximada')).toHaveCount(0)
+      await page.getByRole('button', { name: /Social Run/ }).click()
       return
     }
-    await expect(page.getByText('Círculo = ubicación aproximada')).toBeVisible()
-    await page.getByRole('button', { name: 'Eventos', exact: true }).click()
     await expect(page.getByText('Círculo = ubicación aproximada')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Eventos', exact: true }).click()
     await page.getByRole('button', { name: 'Todos', exact: true }).click()
     await page.getByRole('button', { name: 'Lista', exact: true }).click()
     const search = page.getByPlaceholder('Buscar amigo o evento')

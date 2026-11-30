@@ -1,71 +1,144 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Trash2 } from 'lucide-react'
-import { Button, Field, IconButton, ModalSheet, PasswordChecklist, PasswordField, ImageUpload, Notice, useToast } from '@/design'
+import { ArrowLeft, Camera, ChevronRight, Loader2, Pencil, Trash2 } from 'lucide-react'
+import { Avatar, Button, Field, IconButton, ModalSheet, PasswordChecklist, PasswordField, Notice, useToast } from '@/design'
+import { IMAGE_TYPES, processImage, validateImage, type ImageKind } from '@/lib/image'
 import { useActions, useApp } from '@/app/store'
 import { api } from '@/api/client'
 import { PasswordChangeInput, ProfileBioInput, ProfileNameInput, UsernameInput } from '@/api/schemas'
 import { cn } from '@/lib/cn'
 
-/** `/perfil/editar`: nombre, contraseña, foto de perfil y portada. Endpoints [PROPUESTA] (ver docs/especificacion.md §7). */
+type Editing = 'name' | 'username' | 'bio' | 'password' | null
+
+/**
+ * `/perfil/editar`: es la MISMA pantalla que tu perfil (portada, foto, nombre, usuario y descripción), pero tocando
+ * cada cosa se cambia: la portada y la foto abren tu galería; el nombre, el usuario y la descripción, un panel con un solo campo.
+ * Debajo, la cuenta: contraseña y eliminar. En escritorio el panel entra por la derecha. Endpoints [PROPUESTA] (ver docs/especificacion.md §7).
+ */
 export function EditProfileScreen() {
   const { state } = useApp()
   const { setProfileImage } = useActions()
   const nav = useNavigate()
   const me = state.users.me!
+  const [editing, setEditing] = useState<Editing>(null)
+  const close = () => setEditing(null)
+  const TITLES: Record<Exclude<Editing, null>, string> = { name: 'Tu nombre', username: 'Nombre de usuario', bio: 'Descripción', password: 'Contraseña' }
 
   return (
-    <div className="flex flex-col gap-6 px-[22px] pt-8 pb-10 lg:max-w-[1040px] lg:p-0">
-      <header className="flex items-center gap-3">
-        <IconButton label="Volver al perfil" onClick={() => nav('/perfil')}><ArrowLeft aria-hidden="true" size={20} strokeWidth={2.4} /></IconButton>
-        <h1 className="text-h1 font-extrabold">Editar perfil</h1>
-      </header>
+    <div className="flex flex-col gap-3.5 px-[22px] pt-8 pb-10 lg:mx-auto lg:grid lg:w-full lg:max-w-[1040px] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:gap-y-6 lg:p-0">
+      <h1 className="sr-only">Editar perfil</h1>
 
-      {/* Desktop: dos columnas (fotos y descripción | nombre, usuario y contraseña); la zona de peligro abajo, a todo el ancho. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-        <div className="flex flex-col gap-6">
-          <Section title="Fotos">
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-meta font-bold">Portada</h3>
-              <ImageUpload
-                kind="cover" label="Portada" noun="portada" hintId="photo-hint" value={me.coverUrl} userId={me.id} name={me.name}
-                upload={(b) => api.profile.uploadMedia('cover', b)} onChange={(u) => setProfileImage('cover', u)} onRemove={() => setProfileImage('cover', null)}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-meta font-bold">Foto de perfil</h3>
-              <ImageUpload
-                kind="avatar" label="Foto de perfil" noun="foto" hintId="photo-hint" value={me.avatarUrl} userId={me.id} name={me.name}
-                upload={(b) => api.profile.uploadMedia('avatar', b)} onChange={(u) => setProfileImage('avatar', u)} onRemove={() => setProfileImage('avatar', null)}
-              />
-            </div>
-            <p id="photo-hint" className="text-caption font-medium text-muted">JPG, PNG o WebP · hasta 5 MB. Quitamos los datos ocultos de la foto, como su ubicación.</p>
-          </Section>
-          <BioForm />
+      {/* Igual que tu perfil: portada grande y la foto montada sobre su borde inferior; aquí se tocan para cambiarlas. */}
+      <div className="relative -mx-[22px] -mt-8 lg:mx-0 lg:mt-0 lg:col-span-2">
+        <PickImage kind="cover" label="Portada" value={me.coverUrl} upload={(b) => api.profile.uploadMedia('cover', b)} onChange={(u) => setProfileImage('cover', u)} onRemove={() => setProfileImage('cover', null)}
+          className="h-36 w-full overflow-hidden border-b border-line bg-primary-soft lg:h-60 lg:border">
+          {me.coverUrl && <img src={me.coverUrl} alt="" className="size-full object-cover" />}
+        </PickImage>
+        <div className="absolute top-3 left-[22px] lg:top-5 lg:left-5">
+          <IconButton label="Volver al perfil" onClick={() => nav('/perfil')}><ArrowLeft aria-hidden="true" size={20} strokeWidth={2.4} /></IconButton>
         </div>
-        <div className="flex flex-col gap-6">
-          <NameForm />
-          <UsernameForm />
-          <PasswordForm />
+        <div className="absolute -bottom-12 left-[22px] lg:-bottom-14 lg:left-8">
+          <PickImage kind="avatar" label="Foto de perfil" value={me.avatarUrl} upload={(b) => api.profile.uploadMedia('avatar', b)} onChange={(u) => setProfileImage('avatar', u)} onRemove={() => setProfileImage('avatar', null)} className="rounded-full">
+            <Avatar userId={me.id} name={me.name} size={96} self src={me.avatarUrl} className="[&>span]:border-4 [&>span]:border-bg [&>span]:shadow-md lg:[&>span]:size-28 lg:[&>span]:text-[36px] lg:[&>span]:border-[5px]" />
+          </PickImage>
         </div>
       </div>
 
-      <DeleteAccount />
+      {/* Nombre, usuario y descripción: cada uno se toca para editarlo. */}
+      <header className="flex flex-col items-start gap-1 pt-12 pl-4 lg:col-span-2 lg:pt-[60px] lg:pl-8">
+        <TapText label="Editar nombre" onClick={() => setEditing('name')} className="text-[26px] leading-tight font-extrabold tracking-[-0.6px] lg:text-[34px] lg:tracking-[-0.9px]">{me.name}</TapText>
+        <TapText label="Editar usuario" onClick={() => setEditing('username')} className="text-[15px] font-semibold text-muted lg:text-base">{me.handle}</TapText>
+        <TapText label="Editar descripción" onClick={() => setEditing('bio')} className={cn('max-w-[48ch] text-sm leading-relaxed lg:text-[15px]', me.bio ? 'text-text' : 'font-semibold text-primary')}>{me.bio || 'Agrega una descripción'}</TapText>
+        <p className="pt-1 text-caption font-medium text-muted">Toca la portada, tu foto o tus datos para cambiarlos.</p>
+      </header>
+
+      <section aria-label="Tu cuenta" className="flex flex-col gap-2 lg:col-span-2 lg:max-w-[520px]">
+        <h2 className="text-h3 font-extrabold">Tu cuenta</h2>
+        <ul className="overflow-hidden rounded-lg border border-line bg-surface">
+          <DataRow label="Contraseña" value="••••••••" onClick={() => setEditing('password')} />
+        </ul>
+      </section>
+
+      <div className="lg:col-span-2 lg:max-w-[520px]"><DeleteAccount /></div>
+
+      <ModalSheet open={editing !== null} title={editing ? TITLES[editing] : ''} onClose={close} variant="drawer">
+        {editing === 'name' && <NameForm onDone={close} />}
+        {editing === 'username' && <UsernameForm onDone={close} />}
+        {editing === 'bio' && <BioForm onDone={close} />}
+        {editing === 'password' && <PasswordForm onDone={close} />}
+      </ModalSheet>
     </div>
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = `sec-${title.toLowerCase().replace(/\s+/g, '-')}`
+/** Texto de tu perfil que se toca para editarlo (≥ 44 px de alto) con un lápiz que lo avisa. */
+function TapText({ label, onClick, className, children }: { label: string; onClick: () => void; className?: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3.5 rounded-lg border border-line bg-surface p-4">
-      <h2 id={id} className="text-h3 font-extrabold">{title}</h2>
-      {children}
-    </section>
+    <button type="button" aria-label={label} onClick={onClick} className="group flex min-h-11 max-w-full items-center gap-2 text-left">
+      <span className={cn('min-w-0', className)}>{children}</span>
+      <Pencil aria-hidden="true" size={15} className="shrink-0 text-muted" />
+    </button>
   )
 }
 
-function NameForm() {
+/**
+ * Una imagen de tu perfil que se toca para cambiarla (portada o foto). Valida, recorta y quita los datos ocultos antes de
+ * subirla (ver `lib/image.ts`). Con imagen puesta, aparece "Quitar".
+ */
+function PickImage({ kind, label, value, upload, onChange, onRemove, className, children }: {
+  kind: ImageKind; label: string; value?: string; upload: (b: Blob) => Promise<string>; onChange: (url: string) => void; onRemove: () => void; className?: string; children: ReactNode
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const invalid = validateImage(file)
+    if (invalid) { setError(invalid); return }
+    setError(null); setBusy(true)
+    try { onChange(await upload(await processImage(file, kind))) }
+    catch (err) { setError(err instanceof Error && err.message === 'decode' ? 'No pudimos leer esa imagen. Prueba con otra.' : 'No se pudo subir. Intenta de nuevo.') }
+    finally { setBusy(false) }
+  }
+
+  return (
+    <div className="relative" aria-busy={busy || undefined}>
+      <button type="button" disabled={busy} aria-label={`${value ? 'Cambiar' : 'Subir'} ${label.toLowerCase()}`} onClick={() => input.current?.click()} className={cn('relative block disabled:opacity-60', className)}>
+        {children}
+        <span aria-hidden="true" className={cn('absolute flex items-center justify-center rounded-full border border-line bg-surface text-ink shadow-md', kind === 'cover' ? 'right-3 bottom-3 size-11' : 'right-0 bottom-0 size-9')}>
+          {busy ? <Loader2 size={18} className="animate-spin motion-reduce:animate-none" /> : <Camera size={kind === 'cover' ? 20 : 17} />}
+        </span>
+      </button>
+      {value && !busy && (
+        <button type="button" aria-label={`Quitar ${label.toLowerCase()}`} onClick={() => { setError(null); onRemove() }} className={cn('absolute flex size-11 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-md', kind === 'cover' ? 'top-3 right-3' : '-top-1 -right-3')}>
+          <Trash2 aria-hidden="true" size={18} />
+        </button>
+      )}
+      <input ref={input} type="file" data-kind={kind} accept={IMAGE_TYPES.join(',')} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={pick} />
+      {error && <p role="alert" className="absolute top-full left-0 z-10 mt-1 w-max max-w-[260px] rounded-md bg-surface px-2.5 py-1.5 text-caption font-semibold text-danger shadow-md">{error}</p>}
+    </div>
+  )
+}
+
+/** Una fila de la lista de la cuenta: qué es, cómo está ahora y una flecha que invita a tocarla (≥ 44 px). */
+function DataRow({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
+  return (
+    <li>
+      <button type="button" aria-label={`Editar ${label.toLowerCase()}`} onClick={onClick} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-caption font-semibold text-muted">{label}</span>
+          <span className="truncate text-[15px] font-bold">{value}</span>
+        </span>
+        <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-muted" />
+      </button>
+    </li>
+  )
+}
+
+function NameForm({ onDone }: { onDone: () => void }) {
   const { state } = useApp()
   const { updateName } = useActions()
   const toast = useToast()
@@ -81,19 +154,20 @@ function NameForm() {
     if (!await updateName(r.data.name)) return
     setName(r.data.name)
     toast('Nombre actualizado')
+    onDone()
   }
 
   return (
-    <Section title="Tu nombre">
+    <>
       <form noValidate onSubmit={submit} className="flex flex-col gap-3">
         <Field label="Nombre" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} error={error} hint="Así te ven tus amigos." maxLength={60} />
         <Button type="submit" variant="dark" full disabled={name.trim() === current}>Guardar nombre</Button>
       </form>
-    </Section>
+  </>
   )
 }
 
-function UsernameForm() {
+function UsernameForm({ onDone }: { onDone: () => void }) {
   const { state } = useApp()
   const { updateHandle } = useActions()
   const toast = useToast()
@@ -115,13 +189,14 @@ function UsernameForm() {
       if (!await updateHandle(r.data.username)) return
       setValue(r.data.username)
       toast('Usuario actualizado')
+      onDone()
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Section title="Nombre de usuario">
+    <>
       <form noValidate onSubmit={submit} className="flex flex-col gap-3">
         <Field
           label="Usuario" icon={<span className="text-base font-bold">@</span>} value={value} onChange={(e) => setValue(e.target.value)} error={error}
@@ -129,13 +204,13 @@ function UsernameForm() {
         />
         <Button type="submit" variant="dark" full loading={loading} disabled={value.trim().toLowerCase() === current}>Guardar usuario</Button>
       </form>
-    </Section>
+  </>
   )
 }
 
 const BIO_MAX = 160
 
-function BioForm() {
+function BioForm({ onDone }: { onDone: () => void }) {
   const { state } = useApp()
   const { updateBio } = useActions()
   const toast = useToast()
@@ -152,10 +227,11 @@ function BioForm() {
     if (!await updateBio(r.data.bio)) return
     setBio(r.data.bio)
     toast(r.data.bio ? 'Descripción actualizada' : 'Descripción quitada')
+    onDone()
   }
 
   return (
-    <Section title="Descripción">
+    <>
       <form noValidate onSubmit={submit} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={id} className="text-meta font-bold">Cuéntale a tu banda quién eres</label>
@@ -170,11 +246,11 @@ function BioForm() {
         </div>
         <Button type="submit" variant="dark" full disabled={bio.trim() === current}>Guardar descripción</Button>
       </form>
-    </Section>
+  </>
   )
 }
 
-function PasswordForm() {
+function PasswordForm({ onDone }: { onDone: () => void }) {
   const toast = useToast()
   const [v, setV] = useState({ current: '', next: '', confirm: '' })
   const [errors, setErrors] = useState<Partial<Record<keyof typeof v, string>>>({})
@@ -199,6 +275,7 @@ function PasswordForm() {
       setV({ current: '', next: '', confirm: '' })
       setDone(true)
       toast('Contraseña actualizada')
+      onDone()
     } catch (err) {
       setErrors({ current: err instanceof Error ? err.message : 'No pudimos cambiar tu contraseña. Intenta de nuevo.' })
     } finally {
@@ -207,7 +284,7 @@ function PasswordForm() {
   }
 
   return (
-    <Section title="Contraseña">
+    <>
       <form noValidate onSubmit={submit} className="flex flex-col gap-3">
         <PasswordField label="Contraseña actual" autoComplete="current-password" value={v.current} onChange={set('current')} error={errors.current} />
         <PasswordField label="Contraseña nueva" autoComplete="new-password" value={v.next} onChange={set('next')} error={errors.next} aria-describedby="pw-rules" />
@@ -216,7 +293,7 @@ function PasswordForm() {
         {done && <Notice tone="safety" icon="shield" role="status">Listo, tu contraseña cambió.</Notice>}
         <Button type="submit" variant="dark" full loading={loading}>Cambiar contraseña</Button>
       </form>
-    </Section>
+  </>
   )
 }
 

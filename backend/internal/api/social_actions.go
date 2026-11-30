@@ -769,7 +769,7 @@ func (h *Handler) applySocial(t *socialTx, p *personal, in socialAction) (any, e
 		}
 		reward(p, 60, "Evento organizado", "organize:"+ev.ID)
 		return ev, nil
-	case "updateEvent", "cancelEvent", "postAnnouncement", "deleteAnnouncement", "setEventChat", "eventMessage", "deleteEventMessage":
+	case "updateEvent", "inviteEventPeople", "cancelEvent", "postAnnouncement", "deleteAnnouncement", "setEventChat", "eventMessage", "deleteEventMessage":
 		var ev socialEvent
 		if e := t.load(eventsPK, in.ID, &ev); e != nil {
 			return nil, e
@@ -778,10 +778,15 @@ func (h *Handler) applySocial(t *socialTx, p *personal, in socialAction) (any, e
 			return nil, invalid("Evento no encontrado.")
 		}
 		owner := ev.Owner == id
-		if in.Type != "eventMessage" && in.Type != "deleteEventMessage" && !owner {
+		// Los eventos son libres: quien ya va también puede invitar a sus amigos. Todo lo demás es solo de quien organiza.
+		guest := ev.Members[id].Status == "going"
+		if in.Type != "eventMessage" && in.Type != "deleteEventMessage" && !(in.Type == "inviteEventPeople" && guest) && !owner {
 			return nil, denied()
 		}
 		switch in.Type {
+		case "inviteEventPeople":
+			n, e := t.invite("evento", ev.ID, ev.Title, in.InviteIDs)
+			return n, e
 		case "cancelEvent":
 			ev.Canceled = true
 			delete(p.Commitments, "event:"+ev.ID)
@@ -1151,7 +1156,7 @@ func (h *Handler) applySocial(t *socialTx, p *personal, in socialAction) (any, e
 			}
 			item := historyItem{ID: "plan:" + plan.ID, Kind: "plan", Title: plan.Line, Category: plan.Category, Place: plan.Place.Name, At: nowISO(), Attendees: ids}
 			xp, label := arrivalXP(dueAt(plan, plan.Members[uid]), time.Now())
-			reward(person, xp, "Llegaste al plan · "+label, "checkin:"+plan.ID)
+			reward(person, xp, "Llegaste al plan, "+label, "checkin:"+plan.ID)
 			person.Hangouts++
 			historyOnce(person, item)
 			addRecord(person, "ok")
@@ -1252,6 +1257,19 @@ func (h *Handler) applySocial(t *socialTx, p *personal, in socialAction) (any, e
 				return nil, e
 			}
 			if plan.ID == "" || active(plan.Expires) {
+				continue
+			}
+			// Margen tras terminar: da tiempo a que quien organiza confirme a alguien cuyo GPS falló.
+			if time.Since(instant(plan.Expires)) < noShowGrace {
+				continue
+			}
+			// Si NADIE llegó (ni quien organiza), el plan no se hizo: se cancela solo para todos y no se penaliza a nadie.
+			if !plan.Canceled && !othersArrived(plan, "") {
+				plan.Canceled, plan.AutoCanceled, plan.CanceledAt = true, true, plan.Expires
+				if e := t.save(plansPK, plan.ID, plan); e != nil {
+					return nil, e
+				}
+				delete(p.Commitments, ref)
 				continue
 			}
 			mem := plan.Members[id]

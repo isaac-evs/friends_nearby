@@ -32,7 +32,7 @@ describe('textos', () => {
   it('cuenta regresiva según la fase', () => {
     expect(countdownLabel(plan(25, 60), now)).toBe('empieza en 25 min')
     expect(countdownLabel(plan(90, 60), now)).toBe('empieza en 1 h 30 min')
-    expect(countdownLabel(plan(-20, 60), now)).toBe('en curso · termina en 40 min')
+    expect(countdownLabel(plan(-20, 60), now)).toBe('en curso, termina en 40 min')
     expect(countdownLabel(plan(-100, 60), now)).toBe('ya terminó')
   })
   it('duración', () => {

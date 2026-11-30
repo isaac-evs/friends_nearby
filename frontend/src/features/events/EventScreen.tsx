@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useRouteState } from '@/app/hooks'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronRight, Clock, MapPin, Megaphone, MessageCircle, Pencil, Share2, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Clock, MapPin, Megaphone, MessageCircle, Pencil, Settings2, Share2, Trash2, Users } from 'lucide-react'
 import { Avatar, AvatarStack, Button, ModalSheet, ProgressBar, SearchField, Toggle, matchesName, useToast } from '@/design'
 import { useActions, useApp } from '@/app/store'
 import { api } from '@/api/client'
 import { ME_ID } from '@/api/me'
+import { InviteFriendsButton } from '@/features/publish/InviteSheet'
 import { eventLook } from '@/lib/category'
 import { eventRange, formatApproxDistance, formatAgo } from '@/lib/format'
 import { eventDistanceM } from '@/lib/reach'
@@ -25,8 +27,9 @@ export function EventScreen() {
   const nav = useNavigate()
   const ready = useOpenModeReady()
   const now = useClock()
-  const [who, setWho] = useState(false)
-  const [whoQ, setWhoQ] = useState('')
+  const [who, setWho] = useRouteState('who', false)
+  const [admin, setAdmin] = useState(false)
+  const [whoQ, setWhoQ] = useRouteState('whoQ', '')
   const [gate, setGate] = useState(false)
   const [edit, setEdit] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
@@ -86,15 +89,17 @@ export function EventScreen() {
           ? <><img src={ev.photoUrl} alt="" className="absolute inset-0 size-full object-cover" /><span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/35 to-ink/10" /></>
           : <span aria-hidden="true" className="absolute top-[30px] -right-10 text-ink opacity-[0.12]">{t.icon({ size: 220, strokeWidth: 1.2 })}</span>}
         <div className="relative flex justify-between">
-          <button type="button" aria-label="Volver" onClick={() => nav(-1)} className="flex size-11 items-center justify-center rounded-full text-ink"><ArrowLeft aria-hidden="true" size={20} strokeWidth={2.4} /></button>
+          <button type="button" aria-label="Volver" onClick={() => nav(-1)} className="flex size-11 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-md"><ArrowLeft aria-hidden="true" size={20} strokeWidth={2.4} /></button>
           <div className="flex gap-2">
+            {mine && <button type="button" aria-label="Administrar el evento" onClick={() => setAdmin(true)} className="flex size-11 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-md"><Settings2 aria-hidden="true" size={20} /></button>}
+            {(mine || att?.status === 'going') && phase !== 'ended' && <InviteFriendsButton iconOnly className="flex size-11 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-md" kind="evento" targetId={ev.id} title={ev.title} goingIds={[...(state.attendees[ev.id] ?? []), ME_ID]} />}
             {canChat && (
-              <button type="button" onClick={() => setChatOpen(true)} aria-label={unread ? `Abrir chat (${unread} sin leer)` : 'Abrir chat'} className="relative flex size-11 items-center justify-center rounded-full text-ink">
+              <button type="button" onClick={() => setChatOpen(true)} aria-label={unread ? `Abrir chat (${unread} sin leer)` : 'Abrir chat'} className="relative flex size-11 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-md">
                 <MessageCircle aria-hidden="true" size={20} />
                 {unread > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-accent px-1 text-caption font-bold text-ink">{unread > 9 ? '9+' : unread}</span>}
               </button>
             )}
-            <button type="button" aria-label="Compartir evento" onClick={share} className="flex size-11 items-center justify-center rounded-full text-ink"><Share2 aria-hidden="true" size={20} /></button>
+            <button type="button" aria-label="Compartir evento" onClick={share} className="flex size-11 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-md"><Share2 aria-hidden="true" size={20} /></button>
           </div>
         </div>
         <div className="relative flex flex-col gap-2">
@@ -120,7 +125,7 @@ export function EventScreen() {
             <span className="text-caption font-medium text-muted">A {formatApproxDistance(eventDistanceM(ev, state.location.center))} de ti</span>
           </Row>
           <Row icon={<Users aria-hidden="true" size={20} />} border>
-            <span className="text-sm font-bold">{going} van · cupo {ev.capacity}</span>
+            <span className="text-sm font-bold">{going} van, cupo {ev.capacity}</span>
             <ProgressBar value={(going / ev.capacity) * 100} label="Cupo ocupado" tone="success" height="h-2.5" />
           </Row>
           {/* Quien organiza: se puede abrir su perfil. Con alias, el nombre real SIEMPRE se muestra. */}
@@ -129,7 +134,7 @@ export function EventScreen() {
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-caption font-bold tracking-[0.6px] text-muted uppercase">Organiza</span>
               <span className="truncate text-sm font-extrabold">{ev.organizer.alias ?? ev.organizer.name}</span>
-              <span className="truncate text-caption font-medium text-muted">{ev.organizer.alias ? `por ${ev.organizer.name} · ` : ''}{ev.organizer.eventsCount} eventos</span>
+              <span className="truncate text-caption font-medium text-muted">{ev.organizer.alias ? `por ${ev.organizer.name}, ` : ''}{ev.organizer.eventsCount} eventos</span>
             </span>
             <ChevronRight aria-hidden="true" size={18} className="text-muted" />
           </Link>
@@ -168,39 +173,42 @@ export function EventScreen() {
           </section>
         )}
 
-        {/* Controles de quien organiza. */}
-        {mine && (
-          <section aria-label="Administrar el evento" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-3.5 lg:col-span-2">
-            <h2 className="text-meta font-extrabold">Administrar</h2>
-            <div className="flex min-h-[56px] items-center gap-3">
-              <span className="flex flex-1 flex-col"><span className="text-sm font-bold">Chat del evento</span><span className="text-caption font-medium text-muted">{ev.chatEnabled ? 'Quienes van pueden escribir. Cada quien borra los suyos; tú, cualquiera.' : 'Apagado: nadie puede escribir.'}</span></span>
-              <Toggle checked={!!ev.chatEnabled} onChange={(v) => void setEventChat(ev.id, v)} label="Chat del evento" />
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Button variant="secondary" icon={<Pencil aria-hidden="true" size={16} />} onClick={() => setEdit(true)}>Editar</Button>
-              <Button variant="ghost" className="!text-danger" icon={<Trash2 aria-hidden="true" size={16} />} onClick={() => setConfirmCancel(true)}>Cancelar evento</Button>
-            </div>
-          </section>
-        )}
       </div>
 
-      {mine && (state.pendingAttendees[ev.id] ?? []).length > 0 && <section aria-label="Solicitudes para el evento" className="px-5 py-4">
-        <h2 className="font-bold">Solicitudes para unirse</h2>
-        {(state.pendingAttendees[ev.id] ?? []).map((uid) => <div key={uid} className="flex items-center gap-3 py-2"><span className="flex-1">{state.users[uid]?.name}</span><Button onClick={() => approveAttendance(ev.id, uid, true)}>Aceptar</Button><Button variant="secondary" onClick={() => approveAttendance(ev.id, uid, false)}>Rechazar</Button></div>)}
-      </section>}
+      {mine && (state.pendingAttendees[ev.id] ?? []).length > 0 && (
+        <section aria-label="Solicitudes para el evento" className="flex flex-col gap-1 px-[22px] py-3 lg:px-0">
+          <h2 className="text-meta font-extrabold">Solicitudes para unirse</h2>
+          <ul className="flex flex-col">
+            {(state.pendingAttendees[ev.id] ?? []).map((uid) => {
+              const u = state.users[uid]
+              const name = u?.name ?? 'Alguien'
+              return (
+                <li key={uid} className="flex items-center gap-2 border-b border-surface-sunken py-2">
+                  <Link to={`/u/${uid}`} aria-label={`Ver el perfil de ${name}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+                    <Avatar userId={uid} name={name} size={44} src={u?.avatarUrl} />
+                    <span className="truncate text-[15px] font-bold">{name}</span>
+                  </Link>
+                  <Button variant="secondary" className="h-11 rounded-md px-3 text-sm" aria-label={`Rechazar a ${name}`} onClick={() => approveAttendance(ev.id, uid, false)}>Rechazar</Button>
+                  <Button className="h-11 rounded-md px-3 text-sm" aria-label={`Aceptar a ${name}`} onClick={() => approveAttendance(ev.id, uid, true)}>Aceptar</Button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       <div className="sticky bottom-0 border-t border-line bg-surface px-[22px] pt-3.5 pb-[22px] lg:rounded-xl lg:border lg:px-6 lg:pt-4 lg:pb-4 lg:shadow-lg">
         {mine && !att && (
           <div role="status" className="flex min-h-[54px] items-center gap-3">
             <span className="flex size-12 flex-none items-center justify-center rounded-full border border-line bg-cat-estudiar"><Check aria-hidden="true" size={24} strokeWidth={2.8} /></span>
-            <span className="flex flex-1 flex-col"><span className="text-[19px] font-extrabold">Tú organizas este evento</span><span className="text-caption font-medium text-muted">{going} van · consulta tus planes desde Mis planes</span></span>
+            <span className="flex flex-1 flex-col"><span className="text-[19px] font-extrabold">Tú organizas</span><span className="text-caption font-medium text-muted">{going} van +60 XP</span></span>
           </div>
         )}
         {!att && !mine && (
           <div className="flex flex-col gap-2">
             {why && <p id="join-why" role="status" className="text-caption font-semibold text-danger">{why}</p>}
             <Button size="lg" full className="text-[15px] font-bold" aria-disabled={full || !!why ? 'true' : undefined} aria-describedby={why ? 'join-why' : undefined} onClick={join}>
-              {phase === 'ended' ? 'Ya terminó' : full ? 'Cupo lleno' : ev.requiresApproval ? 'Pedir unirme' : `Me uno · +${ev.xp} XP`}
+              {phase === 'ended' ? 'Ya terminó' : full ? 'Cupo lleno' : ev.requiresApproval ? 'Pedir unirme' : `Me uno +${ev.xp} XP`}
             </Button>
           </div>
         )}
@@ -218,7 +226,6 @@ export function EventScreen() {
           </div>
         )}
         {att?.status === 'going' && att.arrived && <p role="status" className="text-caption font-semibold text-success-text">Ya hiciste check-in. ¡Disfruta el evento!</p>}
-        {mine && <p className="rounded-lg bg-cat-comer px-3 py-2.5 text-caption leading-snug font-bold text-ink">Ganas +60 XP por organizar, +5 por cada persona que se une y +5 más si llega.</p>}
         {att?.status === 'pending' && (
           <div role="status" className="flex min-h-[54px] items-center gap-3">
             <span className="flex size-12 flex-none items-center justify-center rounded-full border border-line bg-cat-estudiar"><Clock aria-hidden="true" size={22} /></span>
@@ -228,14 +235,27 @@ export function EventScreen() {
         )}
       </div>
 
+      <ModalSheet open={admin} title="Administrar" onClose={() => setAdmin(false)}>
+        <div className="flex flex-col gap-3">
+          <div className="flex min-h-[56px] items-center gap-3">
+            <span className="flex flex-1 flex-col"><span className="text-sm font-bold">Chat del evento</span><span className="text-caption font-medium text-muted">{ev.chatEnabled ? 'Quienes van pueden escribir.' : 'Apagado: nadie puede escribir.'}</span></span>
+            <Toggle checked={!!ev.chatEnabled} onChange={(v) => void setEventChat(ev.id, v)} label="Chat del evento" />
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="secondary" icon={<Pencil aria-hidden="true" size={16} />} onClick={() => { setAdmin(false); setEdit(true) }}>Editar</Button>
+            <Button variant="ghost" className="!text-danger" icon={<Trash2 aria-hidden="true" size={16} />} onClick={() => { setAdmin(false); setConfirmCancel(true) }}>Cancelar evento</Button>
+          </div>
+        </div>
+      </ModalSheet>
+
       <ModalSheet open={who} title="Quién más va" onClose={() => setWho(false)}>
         <p className="mb-3 text-caption text-muted">En eventos solo se ve nombre y avatar, nunca ubicación.</p>
-        {attendees.length > 6 && <SearchField value={whoQ} onChange={setWhoQ} className="mb-3" />}
+        {attendees.length > 0 && <SearchField value={whoQ} onChange={setWhoQ} className="mb-3" />}
         {whoQ.trim() && !attendees.some((u) => matchesName(u.name, whoQ)) && <p role="status" className="py-2 text-sm text-muted">Nadie se llama así en este evento.</p>}
         <ul className="flex flex-col">
           {attendees.filter((u) => !whoQ.trim() || matchesName(u.name, whoQ)).map((u) => (
             <li key={u.id}>
-              <Link to={`/u/${u.id}`} onClick={() => setWho(false)} className="flex min-h-14 items-center gap-3 border-b border-surface-sunken py-1.5">
+              <Link to={`/u/${u.id}`} className="flex min-h-14 items-center gap-3 border-b border-surface-sunken py-1.5">
                 <Avatar userId={u.id} name={u.name} size={40} src={u.avatarUrl} />
                 <span className="flex-1 text-[15px] font-bold">{u.name}</span>
                 {state.friendships[u.id]?.status === 'friends' && <span className="text-caption font-bold text-muted">Amigo</span>}

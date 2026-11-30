@@ -70,6 +70,24 @@ func (h *Handler) socialUser(r *request) httpResp {
 	if e != nil {
 		return responseError(e)
 	}
+	// Amigos en común: solo la intersección con TUS amigos (nunca la lista de amigos de la otra persona). Sirve también cuando aún no son amigos.
+	if id != r.userID {
+		mine, e := h.App.Store.AcceptedFriendIDs(r.ctx, r.userID)
+		if e != nil {
+			return responseError(e)
+		}
+		theirs, e := h.App.Store.AcceptedFriendIDs(r.ctx, id)
+		if e != nil {
+			return responseError(e)
+		}
+		common := []string{}
+		for _, f := range mine {
+			if contains(theirs, f) {
+				common = append(common, f)
+			}
+		}
+		v["mutualFriendIds"] = common
+	}
 	return respond(200, v)
 }
 func (h *Handler) appState(r *request) httpResp {
@@ -709,6 +727,9 @@ func canceledEntry(me string, plan socialPlan) (map[string]any, bool) {
 		kind, at = "canceled", plan.CanceledAt
 	case !plan.Canceled && mem.Status == "left":
 		kind, at = "left", mem.LeftAt
+	case !plan.Canceled && mem.Status == "going" && mem.Settled && mem.Verified == "":
+		// No llegaste y a otras personas sí les tocó el plan: aparece como cancelado para ti, con su costo en XP.
+		kind, at = "noshow", plan.Expires
 	default:
 		return nil, false
 	}
@@ -718,5 +739,5 @@ func canceledEntry(me string, plan socialPlan) (map[string]any, bool) {
 	if time.Since(instant(at)) > historyDays*24*time.Hour {
 		return nil, false
 	}
-	return map[string]any{"id": plan.ID, "kind": kind, "line": plan.Line, "category": plan.Category, "placeName": plan.Place.Name, "startsAt": plan.Starts, "at": at, "organizerId": plan.Author, "byMe": plan.Author == me}, true
+	return map[string]any{"id": plan.ID, "kind": kind, "line": plan.Line, "category": plan.Category, "placeName": plan.Place.Name, "startsAt": plan.Starts, "at": at, "organizerId": plan.Author, "byMe": plan.Author == me && !plan.AutoCanceled, "auto": plan.AutoCanceled}, true
 }

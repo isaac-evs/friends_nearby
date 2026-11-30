@@ -14,7 +14,7 @@ export function HistoryRow({ item }: { item: PlanHistoryItem }) {
     <li className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
       <div className="flex flex-col gap-0.5">
         <span className="text-[15px] font-bold">{item.title}</span>
-        <span className="text-caption text-muted">{item.kind === 'evento' ? 'Evento' : 'Plan'} · {item.categoryLabel} · {item.placeName} · {formatLastVisit(item.at)}</span>
+        <span className="text-caption text-muted">{item.kind === 'evento' ? 'Evento' : 'Plan'}, {item.categoryLabel}, {item.placeName}, {formatLastVisit(item.at)}</span>
       </div>
       <div className="flex items-center gap-2">
         {people.length > 0 && <AvatarStack people={people} size={34} max={5} />}

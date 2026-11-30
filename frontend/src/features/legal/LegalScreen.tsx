@@ -12,7 +12,7 @@ export function LegalScreen() {
         <IconButton label="Volver" onClick={() => nav(-1)}><ArrowLeft aria-hidden="true" size={20} strokeWidth={2.4} /></IconButton>
         <h1 className="text-h1 font-extrabold">Privacidad y legal</h1>
       </header>
-      <p className="text-meta text-muted">Aviso de privacidad y términos de ¿Jalas? · actualizado el {LEGAL_UPDATED}.</p>
+      <p className="text-meta text-muted">Aviso de privacidad y términos de ¿Jalas?, actualizado el {LEGAL_UPDATED}.</p>
       <nav aria-label="Secciones" className="flex flex-wrap gap-2">
         {LEGAL_SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-3.5 text-sm font-bold">{s.title.split(':')[0]}</a>)}
       </nav>

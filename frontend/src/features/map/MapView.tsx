@@ -135,7 +135,7 @@ export default function MapView({
         </Source>
 
         <Marker longitude={origin.lng} latitude={origin.lat} anchor="center" style={{ zIndex: 1 }}>
-          <MeMarker issue={!!locationIssue} live={connected && location.status === 'granted'} />
+          <MeMarker issue={!!locationIssue} live={connected && location.status === 'granted' && !locationIssue} />
         </Marker>
 
         {groups.map((g) => {
@@ -162,7 +162,7 @@ export default function MapView({
               <Marker onClick={stop} key={it.id} longitude={p.lng} latitude={p.lat} anchor="top" offset={[0, -EVENT_PIN_OFFSET]} style={{ zIndex: selected ? 3 : 2 }}>
                 <EventMarker
                   icon={t.icon({ size: 26, strokeWidth: 2.2 })} selected={selected} onSelect={() => onSelect(it.id)}
-                  label={`${it.event.title.split(' ').slice(0, 2).join(' ')} · ${clockLabel(it.event.startsAt)}`}
+                  label={`${it.event.title.split(' ').slice(0, 2).join(' ')}, ${clockLabel(it.event.startsAt)}`}
                   description={`${it.event.title}: evento, ${eventRange(it.event)}, en ${it.event.placeName}, a ${formatApproxDistance(it.distanceM)}`}
                   people={(atPlace[it.id] ?? []).map((pp) => ({
                     id: pp.user.id, name: pp.user.name, src: pp.user.avatarUrl, selected: selectedId === pp.id, onSelect: () => onSelect(pp.id),
@@ -189,7 +189,7 @@ export default function MapView({
             <Marker onClick={stop} key={it.id} longitude={p.lng} latitude={p.lat} anchor="top" offset={[0, -PLAN_PIN_OFFSET]} style={{ zIndex: selected ? 3 : 2 }}>
               <PlanMarker
                 icon={cat.icon({ size: 22, strokeWidth: 2.2 })} tileClass={cat.tile} live={live} selected={selected} onSelect={() => onSelect(it.id)}
-                label={`${cat.label} · ${live ? 'En curso' : clockLabel(it.plan.startsAt)}`}
+                label={`${cat.label}, ${live ? 'En curso' : clockLabel(it.plan.startsAt)}`}
                 description={`${it.user.name}: plan en ${it.place.name}, lugar exacto`}
                 people={(atPlace[it.id] ?? []).map((pp) => ({
                   id: pp.user.id, name: pp.user.name, src: pp.user.avatarUrl, selected: selectedId === pp.id, onSelect: () => onSelect(pp.id),

@@ -720,3 +720,158 @@ func TestEventOrganizerXPAndCustomType(t *testing.T) {
 	// Lejos del lugar no hay check-in.
 	rejected(c, b, map[string]any{"type": "checkInEvent", "id": id, "center": map[string]any{"lat": 19.5, "lng": -99.2}}, 400)
 }
+
+func TestOrganizerInvitesFriendsToExistingEvent(t *testing.T) {
+	c := newClient(t)
+	a, aid := c.register("alice")
+	b, bid := c.register("bob")
+	setZone(c, a)
+	makeFriends(c, a, b, aid)
+	open(c, a, true)
+	id := action(c, a, eventInput())["result"].(map[string]any)["id"].(string)
+	// Solo quien organiza invita; un amigo que no organiza no puede.
+	// Quien no va al evento no puede invitar.
+	rejected(c, b, map[string]any{"type": "inviteEventPeople", "id": id, "inviteIds": []string{aid}}, 403)
+	if n := action(c, a, map[string]any{"type": "inviteEventPeople", "id": id, "inviteIds": []string{bid}})["result"]; n != float64(1) {
+		t.Fatalf("expected 1 invitation, got %v", n)
+	}
+	// Repetir no duplica la invitación.
+	if n := action(c, a, map[string]any{"type": "inviteEventPeople", "id": id, "inviteIds": []string{bid}})["result"]; n != float64(0) {
+		t.Fatalf("expected 0 on repeat, got %v", n)
+	}
+	if len(state(c, b)["invites"].([]any)) != 1 {
+		t.Fatal("bob should see the invitation")
+	}
+}
+
+func TestProfileShowsMutualFriendsEvenForStrangers(t *testing.T) {
+	c := newClient(t)
+	a, aid := c.register("alice")
+	b, _ := c.register("bob")
+	d, did := c.register("carol")
+	makeFriends(c, a, b, aid) // alice ↔ bob
+	makeFriends(c, d, b, did) // carol ↔ bob; alice y carol NO son amigas
+	code, body := c.do("GET", "/app/user?id="+did, a, nil)
+	want(t, "profile", code, 200)
+	got, _ := body["mutualFriendIds"].([]any)
+	if len(got) != 1 {
+		t.Fatalf("expected 1 mutual friend (bob), got %v", body["mutualFriendIds"])
+	}
+}
+
+func TestEventsAreFreeSoGuestsCanInviteTheirFriends(t *testing.T) {
+	c := newClient(t)
+	a, aid := c.register("alice")
+	b, _ := c.register("bob")
+	d, did := c.register("carol")
+	setZone(c, a)
+	setZone(c, b)
+	makeFriends(c, a, b, aid) // alice ↔ bob
+	makeFriends(c, d, b, did) // carol ↔ bob (alice y carol no son amigas)
+	open(c, a, true)
+	open(c, b, true)
+	in := eventInput()
+	in["requiresApproval"] = false
+	id := action(c, a, in)["result"].(map[string]any)["id"].(string)
+	action(c, b, map[string]any{"type": "joinEvent", "id": id})
+	// Bob ya va: invita a su amiga Carol. La invitación solo funciona con sus propios amigos.
+	if n := action(c, b, map[string]any{"type": "inviteEventPeople", "id": id, "inviteIds": []string{did}})["result"]; n != float64(1) {
+		t.Fatalf("a guest should be able to invite their friend, got %v", n)
+	}
+	rejected(c, b, map[string]any{"type": "inviteEventPeople", "id": id, "inviteIds": []string{"no-es-mi-amigo"}}, 403)
+}
+
+// backdate hace que un plan ya haya terminado hace 2 h (para probar lo que pasa al terminar).
+func backdate(c *client, pid string) {
+	c.t.Helper()
+	ctx := context.Background()
+	d, err := c.e.Store.GetDocument(ctx, "plans.v2", pid)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	var m map[string]any
+	if err = json.Unmarshal(d.Data, &m); err != nil {
+		c.t.Fatal(err)
+	}
+	m["startsAt"] = time.Now().Add(-3 * time.Hour).UTC().Format(time.RFC3339)
+	m["expiresAt"] = time.Now().Add(-2 * time.Hour).UTC().Format(time.RFC3339)
+	// Todos se habían unido antes de que empezara (quien entra con el plan en curso queda exento).
+	if members, ok := m["members"].(map[string]any); ok {
+		for _, v := range members {
+			v.(map[string]any)["joinedAt"] = time.Now().Add(-4 * time.Hour).UTC().Format(time.RFC3339)
+		}
+	}
+	d.Data, _ = json.Marshal(m)
+	if err = c.e.Store.CommitDocuments(ctx, []store.Document{d}); err != nil {
+		c.t.Fatal(err)
+	}
+}
+
+func canceledEntryFor(c *client, token, pid string) map[string]any {
+	for _, e := range state(c, token)["canceledPlans"].([]any) {
+		if m := e.(map[string]any); m["id"] == pid {
+			return m
+		}
+	}
+	return nil
+}
+
+func xpEventAmount(c *client, token, id string) (float64, bool) {
+	for _, e := range state(c, token)["xpEvents"].([]any) {
+		if m := e.(map[string]any); m["id"] == id {
+			return m["amount"].(float64), true
+		}
+	}
+	return 0, false
+}
+
+func TestNoShowIsPenalizedAndShownAsCanceledWhenOthersArrived(t *testing.T) {
+	c := newClient(t)
+	a, aid := c.register("alice")
+	b, _ := c.register("bob")
+	setZone(c, a)
+	setZone(c, b)
+	makeFriends(c, a, b, aid)
+	pid := publish(c, a)
+	action(c, b, map[string]any{"type": "jalo", "id": pid})
+	// Quien organiza sí llegó; Bob no.
+	action(c, a, map[string]any{"type": "checkIn", "id": pid, "center": map[string]any{"lat": 19.434, "lng": -99.134}})
+	backdate(c, pid)
+	// El plan terminó hace 2 h (pasó el margen de 30 min): Bob no llegó y a otra persona sí le tocó el plan.
+	action(c, b, map[string]any{"type": "settleNoShows"})
+	if amount, ok := xpEventAmount(c, b, "noshow:"+pid); !ok || amount != -80 {
+		t.Fatalf("expected a -80 XP no-show, got %v (found=%v)", amount, ok)
+	}
+	e := canceledEntryFor(c, b, pid)
+	if e == nil || e["kind"] != "noshow" {
+		t.Fatalf("the missed plan should show as canceled for Bob with kind noshow, got %v", e)
+	}
+	// Quien sí llegó no se penaliza ni lo ve como cancelado.
+	action(c, a, map[string]any{"type": "settleNoShows"})
+	if _, ok := xpEventAmount(c, a, "noshow:"+pid); ok || canceledEntryFor(c, a, pid) != nil {
+		t.Fatal("the host who arrived must not be penalized")
+	}
+}
+
+func TestPlanNobodyAttendedCancelsItselfWithoutPenalty(t *testing.T) {
+	c := newClient(t)
+	a, aid := c.register("alice")
+	b, _ := c.register("bob")
+	setZone(c, a)
+	setZone(c, b)
+	makeFriends(c, a, b, aid)
+	pid := publish(c, a)
+	action(c, b, map[string]any{"type": "jalo", "id": pid})
+	backdate(c, pid)
+	action(c, b, map[string]any{"type": "settleNoShows"})
+	action(c, a, map[string]any{"type": "settleNoShows"})
+	for name, tok := range map[string]string{"alice": a, "bob": b} {
+		if _, ok := xpEventAmount(c, tok, "noshow:"+pid); ok {
+			t.Fatalf("%s must not be penalized when nobody showed up", name)
+		}
+		e := canceledEntryFor(c, tok, pid)
+		if e == nil || e["auto"] != true || e["byMe"] != false {
+			t.Fatalf("%s should see the plan as auto-canceled, got %v", name, e)
+		}
+	}
+}

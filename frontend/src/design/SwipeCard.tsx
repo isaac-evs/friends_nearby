@@ -56,7 +56,7 @@ export function CardBody(p: CardProps) {
         ) : (
           <span className="flex items-center gap-1.5 text-caption font-medium text-muted">
             {p.verified && <BadgeCheck aria-hidden="true" size={14} className="text-primary" />}
-            {p.organizer}{p.verified ? ' · verificado' : ''}
+            {p.organizer}{p.verified ? ', verificado' : ''}
           </span>
         )}
         <h2 className="text-h2 font-extrabold">{p.title}</h2>
@@ -68,7 +68,7 @@ export function CardBody(p: CardProps) {
             <span className="flex items-center gap-2"><MapPin aria-hidden="true" size={16} className="text-muted" />{p.place}</span>
             <span className="flex items-center gap-2">
               <Users aria-hidden="true" size={16} className="text-muted" />
-              <span className="shrink-0">{p.going} van · cupo {p.capacity}</span>
+              <span className="shrink-0">{p.going} van, cupo {p.capacity}</span>
               <span aria-hidden="true" className="block h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
                 <span className="block h-full rounded-full bg-success" style={{ width: `${Math.round((p.going / p.capacity) * 100)}%` }} />
               </span>

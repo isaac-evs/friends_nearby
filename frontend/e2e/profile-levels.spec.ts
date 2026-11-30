@@ -70,6 +70,7 @@ test.describe('perfil · descripción y niveles', () => {
     await signIn(page)
     await goPerfil(page)
     await page.getByRole('link', { name: 'Editar perfil' }).click()
+    await page.getByRole('button', { name: 'Editar descripción' }).click()
     const area = page.getByRole('textbox', { name: 'Cuéntale a tu banda quién eres' })
     const save = page.getByRole('button', { name: 'Guardar descripción' })
     await expect(save).toBeDisabled()
@@ -84,6 +85,7 @@ test.describe('perfil · descripción y niveles', () => {
     await expect(page.getByText('Ciclista de domingo y fan de las tortas.')).toBeVisible()
     // Quitarla deja una invitación a agregarla.
     await page.getByRole('link', { name: 'Editar perfil' }).click()
+    await page.getByRole('button', { name: 'Editar descripción' }).click()
     await area.fill('')
     await save.click()
     await expect(page.getByText('Descripción quitada')).toBeVisible()
@@ -98,8 +100,8 @@ test.describe('perfil · descripción y niveles', () => {
     await page.getByPlaceholder('Busca por @usuario').fill('@sofi')
     await page.getByRole('region', { name: 'Resultados de búsqueda' }).getByRole('link', { name: 'Sofi' }).click()
     await expect(page.getByText('Café, brunch y conversaciones largas.')).toBeVisible()
-    await expect(page.getByText('Nivel 6 · Compa', { exact: true })).toBeVisible()
-    await expect(page.getByText('Nivel 6 · Compa', { exact: true })).toHaveAttribute('style', /background/)
+    await expect(page.getByText('Nivel 6, Compa', { exact: true })).toBeVisible()
+    await expect(page.getByText('Nivel 6, Compa', { exact: true })).toHaveAttribute('style', /background/)
     await expect(page.getByRole('heading', { name: 'Sofi', level: 1 }).locator('xpath=..')).toContainText('3 sem') // su racha, junto al nombre
   })
 
@@ -117,7 +119,7 @@ test.describe('perfil · descripción y niveles', () => {
     await expect(page.getByRole('tab', { name: 'Progreso' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('region', { name: 'Racha' })).toHaveCount(0)
     await expect(page.getByText(/semanas de racha/)).toHaveCount(0)
-    await expect(page.getByText('Nivel 8 · Cuate')).toBeVisible()
+    await expect(page.getByText('Nivel 8, Cuate')).toBeVisible()
     await expect(page.getByText('340 / 500 XP')).toBeVisible()
     await expect(page.getByRole('progressbar', { name: 'Progreso al nivel 8' }).last()).toBeVisible() // en desktop la barra lateral trae otra
     const activity = page.getByRole('list', { name: 'Tu actividad' })
@@ -137,7 +139,7 @@ test.describe('perfil · descripción y niveles', () => {
     await expect(page.getByText('6 planes en tu historial')).toBeVisible()
     const hist = page.getByRole('list', { name: 'Historial de planes' }).getByRole('listitem')
     await expect(hist).toHaveCount(6)
-    await expect(hist.filter({ hasText: 'Social Run 5K en Colomos' })).toContainText('Evento · Correr')
+    await expect(hist.filter({ hasText: 'Social Run 5K en Colomos' })).toContainText('Evento, Correr')
     // Más de 5 personas: solo 5 íconos + un "+3", y TODOS los nombres en texto.
     const run = hist.filter({ hasText: 'Social Run 5K en Colomos' })
     await expect(run.locator('span[aria-hidden="true"].flex > span.relative')).toHaveCount(5)
@@ -161,7 +163,7 @@ test.describe('perfil · descripción y niveles', () => {
     await expect(page.locator('li[aria-current="true"]')).toContainText('Nivel 7')
     await expect(items.filter({ hasText: '(alcanzado)' })).toHaveCount(6)
     await expect(items.filter({ hasText: '(por alcanzar)' })).toHaveCount(93)
-    await expect(items.filter({ hasText: 'Nivel 100 · máximo' })).toContainText('Máxima leyenda')
+    await expect(items.filter({ hasText: 'Nivel 100, máximo' })).toContainText('Máxima leyenda')
     await expect(items.locator('svg')).toHaveCount(100)
     await expectNoAxeViolations(page)
 

@@ -30,7 +30,7 @@ export function LevelScreen() {
       <div className="flex items-center gap-4 rounded-lg border border-line p-3.5" style={{ background: lv.soft }}>
         <LevelBadge level={lv.level} size={88} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-caption font-bold text-text">{lv.tierName} · {lv.level} de {MAX_LEVEL}</span>
+          <span className="text-caption font-bold text-text">{lv.tierName}, {lv.level} de {MAX_LEVEL}</span>
           <h2 className="text-h3 font-extrabold text-ink">{lv.name}</h2>
           <p className="text-caption leading-snug text-text">{lv.blurb}</p>
         </div>
@@ -63,7 +63,7 @@ function Progress({ onHistory }: { onHistory: () => void }) {
               <LevelBadge level={next.level} size={52} locked />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="text-caption font-bold text-muted">Siguiente nivel</span>
-                <span className="text-[15px] font-extrabold">Nivel {next.level} · {next.name}</span>
+                <span className="text-[15px] font-extrabold">Nivel {next.level}, {next.name}</span>
               </div>
             </div>
             <div className="flex justify-between gap-2 text-caption font-bold"><span>{state.xp} / {state.xpGoal} XP</span><span className="text-muted">{jalesLeft} jales más</span></div>
@@ -104,7 +104,7 @@ function AllLevels({ mine }: { mine: number }) {
         return (
           <section key={t.name} aria-labelledby={id} className="flex flex-col gap-2.5">
             <div className="flex flex-col gap-0.5">
-              <h2 id={id} className="text-h3 font-extrabold">{t.name} · niveles {from}–{from + TIER_SIZE - 1}</h2>
+              <h2 id={id} className="text-h3 font-extrabold">{t.name}, niveles {from}–{from + TIER_SIZE - 1}</h2>
               <p className="text-caption text-muted">{t.blurb}</p>
             </div>
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -117,7 +117,7 @@ function AllLevels({ mine }: { mine: number }) {
                   >
                     <LevelBadge level={n} size={52} locked={n > mine} />
                     <div className="flex min-w-0 flex-col">
-                      <span className={cn('text-meta font-extrabold', n > mine && 'text-muted')}>Nivel {n}{n === MAX_LEVEL ? ' · máximo' : ''}</span>
+                      <span className={cn('text-meta font-extrabold', n > mine && 'text-muted')}>Nivel {n}{n === MAX_LEVEL ? ', máximo' : ''}</span>
                       <span className={cn('text-caption font-semibold', n > mine ? 'text-muted' : 'text-text')}>{levelInfo(n).name}</span>
                       <span className="sr-only">({status})</span>
                     </div>

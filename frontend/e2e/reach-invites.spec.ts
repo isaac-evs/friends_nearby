@@ -7,7 +7,7 @@ const goInicio = (page: Page) => tab(page, /^Explorar/).click()
 const goPublicar = (page: Page) => page.getByRole('link', { name: /^Publicar plan/ }).click()
 const goNotif = (page: Page) => page.getByRole('link', { name: /^Notificaciones/ }).first().click()
 const pasos = async (page: Page, n: number) => { for (let i = 0; i < n; i++) await page.getByRole('button', { name: 'Paso', exact: true }).click() }
-const rango = (page: Page) => page.getByRole('button', { name: /^Rango · / }).first()
+const rango = (page: Page) => page.getByRole('button', { name: /^Rango: / }).first()
 const setRango = async (page: Page, km: string) => { await rango(page).click(); await page.getByRole('dialog', { name: 'Rango de búsqueda' }).getByRole('radio', { name: km, exact: true }).click() }
 const mobileOnly = () => test.skip(test.info().project.name === 'desktop', 'Esta vista es móvil')
 const regionSel = (page: Page) => page.getByRole('region', { name: 'Seleccionado en el mapa' })
@@ -42,7 +42,7 @@ test.describe('rango de búsqueda (planes, eventos y amigos)', () => {
     await expect(page.getByText(/de 3 planes/)).toBeVisible() // Sofi, Regina y Dani; el de Mau (~1.6 km) no
     await pasos(page, 3)
     await expect(page.getByText('Hay 1 plan más fuera de 1 km. Amplía el rango para verlos.')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Rango · 1 km/ })).toHaveCount(2) // el de arriba y el del aviso
+    await expect(page.getByRole('button', { name: /^Rango: 1 km/ })).toHaveCount(2) // el de arriba y el del aviso
     await setRango(page, '5 km')
   })
 
@@ -91,11 +91,11 @@ test.describe('plan: solo amigos lo ven; quién se puede unir; lugar y límite o
 test.describe('hora, "Ver plan" sobre el mapa y unirse en curso', () => {
   test('el plan se ve con su hora y duración (tarjeta, hoja y lista)', async ({ page }) => {
     await signIn(page)
-    if (test.info().project.name !== 'desktop') await expect(page.getByText(/En curso · hasta \d{1,2}:\d{2} [ap]m/).first()).toBeVisible() // tarjeta de Explorar
+    if (test.info().project.name !== 'desktop') await expect(page.getByText(/En curso, hasta \d{1,2}:\d{2} [ap]m/).first()).toBeVisible() // tarjeta de Explorar
     await page.goto('/mapa?sel=plan-sofi')
-    await expect(regionSel(page)).toContainText(/Hoy \d{1,2}:\d{2} [ap]m · dura 1 h · en curso · termina en \d+ min/)
+    await expect(regionSel(page)).toContainText(/Hoy \d{1,2}:\d{2} [ap]m, dura 1 h, en curso, termina en \d+ min/)
     await page.goto('/mapa?sel=plan-mau')
-    await expect(regionSel(page)).toContainText(/Hoy \d{1,2}:\d{2} [ap]m · dura 2 h · empieza en 1 h/)
+    await expect(regionSel(page)).toContainText(/Hoy \d{1,2}:\d{2} [ap]m, dura 2 h, empieza en 1 h/)
   })
 
   test('"Ver plan" abre el detalle SIN salir del mapa', async ({ page }) => {
@@ -104,7 +104,7 @@ test.describe('hora, "Ver plan" sobre el mapa y unirse en curso', () => {
     await regionSel(page).getByRole('button', { name: 'Ver plan' }).click()
     const dlg = page.getByRole('dialog', { name: 'Plan de Sofi' })
     await expect(dlg).toContainText('Por un café en Providencia, ¿alguien?')
-    await expect(dlg).toContainText(/Hoy \d{1,2}:\d{2} [ap]m · dura 1 h/)
+    await expect(dlg).toContainText(/Hoy \d{1,2}:\d{2} [ap]m, dura 1 h/)
     await expect(dlg).toContainText('2 ya jalaron')
     await expect(dlg).toContainText('Se puede unir aunque ya haya empezado.')
     await expectNoAxeViolations(page)
@@ -146,7 +146,7 @@ test.describe('solo un plan o evento a la vez', () => {
     await expect(page.getByRole('heading', { name: '¡Se armó!' })).toBeVisible()
     await page.goBack()
     // "En curso": se ve primero y se puede tocar para verlo.
-    const live = page.getByText(/En curso: «Por un café en Providencia, ¿alguien\?» · termina en \d+ min\./)
+    const live = page.getByText(/En curso: «Por un café en Providencia, ¿alguien\?», termina en \d+ min\./)
     await expect(live).toBeVisible()
     await expect(page.getByRole('link', { name: 'Ver', exact: true })).toHaveAttribute('href', '/match/match-plan-sofi')
     await expectNoAxeViolations(page)
@@ -190,12 +190,12 @@ test.describe('invitar a amigos y Notificaciones', () => {
     await page.getByRole('checkbox', { name: 'Invitar a Nico' }).click()
     await page.getByRole('checkbox', { name: 'Invitar a Regina' }).click()
     await expect(page.getByRole('checkbox', { name: 'Invitar a Nico' })).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByText('Invitar a amigos (opcional) · 2')).toBeVisible()
+    await expect(page.getByText('Invitar a amigos (opcional), 2')).toBeVisible()
     await expectNoAxeViolations(page)
     await page.getByLabel('Cuéntales en una línea').fill('Pizza en la noche')
     await fillPlace(page, '¿Dónde es?', 'Pizzería del centro')
     await page.getByRole('button', { name: /^Publicar plan/ }).click()
-    await expect(page.getByText('Plan publicado · invitaste a 2')).toBeVisible()
+    await expect(page.getByText('Plan publicado, invitaste a 2')).toBeVisible()
     await goNotif(page)
     const resp = page.getByRole('region').filter({ has: page.getByRole('heading', { name: 'Respuestas a tus invitaciones' }) })
     await expect(resp).toContainText('Nico aceptó tu invitación a «Pizza en la noche»', { timeout: 10_000 })
@@ -251,7 +251,7 @@ test.describe('elegir dónde es en el mapa', () => {
     await goPublicar(page)
     await page.getByRole('button', { name: 'Elegir en el mapa' }).click()
     const dlg = page.getByRole('dialog', { name: 'Elegir en el mapa' })
-    await expect(dlg).toContainText('Lugar elegido · a ')
+    await expect(dlg).toContainText('Lugar elegido, a ')
     await expect(dlg).not.toContainText(/Chapultepec|ITESO|colonia|zona/i)
     const before1 = await dlg.getByText(/^Lugar elegido/).innerText()
     for (let i = 0; i < 15; i++) await dlg.getByRole('button', { name: 'Mover 100 m al este' }).click() // 1.5 km al este
@@ -304,7 +304,7 @@ test.describe('publicar evento: fecha, hora de inicio y de fin', () => {
     await page.getByRole('checkbox', { name: 'Invitar a Sofi' }).click()
     await expectNoAxeViolations(page)
     await page.getByRole('button', { name: 'Publicar evento' }).click()
-    await expect(page.getByText('Evento publicado · invitaste a 1')).toBeVisible()
+    await expect(page.getByText('Evento publicado, invitaste a 1')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Reta de fin de semana' })).toBeVisible()
     await expect(page.getByText(/6:30 pm – 9:00 pm/).first()).toBeVisible() // hora de inicio y de fin
   })

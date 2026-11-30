@@ -34,7 +34,7 @@ export function ExploreDeck({ onInfo, compact, accessory }: { onInfo?: (i: DeckI
     ? 'modo abierto apagado'
     : current
       ? `${seen + 1} de ${deck.total} ${open ? 'eventos' : 'planes'}`
-      : open ? 'sin eventos nuevos' : 'sin planes nuevos'
+      : '' // sin nada nuevo no se dice nada arriba: el estado vacío ya lo explica
   useEffect(() => { onInfo?.({ counter, mode }) }, [counter, mode, onInfo])
 
   const doSwipe = async (dir: SwipeDir) => {
@@ -58,7 +58,7 @@ export function ExploreDeck({ onInfo, compact, accessory }: { onInfo?: (i: DeckI
           label="Qué ver" value={mode} onChange={(m) => { setMode(m); setType('Todos') }} className="min-w-0 flex-1"
           options={[
             { value: 'amigos', label: 'Mis amigos' },
-            { value: 'abierto', label: <>{compact ? 'Abierto · eventos' : 'Abierto'}<span aria-hidden="true" className="size-1.5 rounded-full bg-accent" /></> },
+            { value: 'abierto', label: <>{compact ? 'Abierto, eventos' : 'Abierto'}<span aria-hidden="true" className="size-1.5 rounded-full bg-accent" /></> },
           ]}
         />
         {accessory}
@@ -98,7 +98,7 @@ export function ExploreDeck({ onInfo, compact, accessory }: { onInfo?: (i: DeckI
             onJoin={() => doSwipe('right')}
           />
           <p className="text-center text-caption leading-snug font-medium text-muted">
-            {!compact && `${counter} · `}{open ? 'Gente nueva solo ve tu nombre, nunca tu ubicación.' : 'Desliza → para jalar · ← para pasar'}
+            {!compact && counter && `${counter}, `}{open ? 'Gente nueva solo ve tu nombre, nunca tu ubicación.' : 'Desliza → para jalar, ← para pasar'}
           </p>
           <p className="sr-only">Con teclado: flecha derecha para jalar, izquierda para pasar y abajo para guardar.</p>
         </>

@@ -1,4 +1,5 @@
 import { parseWall } from '@/lib/tz'
+import { cleanTitle } from '@/lib/format'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Globe } from 'lucide-react'
@@ -6,7 +7,7 @@ import { Button, CardBody, EmptyState, Field, ImageUpload, Toggle, useToast } fr
 import { useActions, useApp, useMe, type EventDraft } from '@/app/store'
 import { PlacePicker, type PlaceValue } from './PlacePicker'
 import { api } from '@/api/client'
-import { CUSTOM_EVENT_COLORS, CUSTOM_EVENT_ICONS, EVENT_TYPES, eventLook, type CustomEventColor, type CustomEventIcon } from '@/lib/category'
+import { CUSTOM_EVENT_COLORS, CUSTOM_EVENT_ICONS, EVENT_TYPES, eventLook, inkOf, type CustomEventColor, type CustomEventIcon } from '@/lib/category'
 import type { EventType } from '@/api/schemas'
 import { weekdayLong, dayNumber, monthShortUpper } from '@/lib/format'
 import { PublishTabs } from './PublishTabs'
@@ -17,7 +18,7 @@ import { commitmentsOf, findConflict } from '@/lib/commitments'
 import { dayStr, eventTimes } from '@/lib/planTime'
 import { cn } from '@/lib/cn'
 
-const XP_NOTE = '+60 XP al organizar · +5 XP por cada persona que se una · +5 más si asisten'
+const XP_NOTE = '+60 XP al organizar, +5 XP por cada persona que se una, +5 más si asisten'
 
 /** Pantalla 12: Crear evento con vista previa en vivo. */
 export function CreateEventScreen() {
@@ -55,7 +56,7 @@ export function CreateEventScreen() {
   const t = eventLook({ type, typeIcon: customIcon, typeColor: customColor })
   const typeName = type === 'otro' && customLabel.trim() ? customLabel.trim() : t.label
 
-  const draft = (): EventDraft => ({ type, title, date, time, endTime, place: place.name, placeCenter: place.center, lateJoin, inviteIds: invites, alias, photoUrl: photo, capacity: cap, customLabel: customLabel.trim(), customIcon, customColor, requiresApproval: approve, verification, description, chatEnabled: chatOn })
+  const draft = (): EventDraft => ({ type, title: cleanTitle(title), date, time, endTime, place: place.name, placeCenter: place.center, lateJoin, inviteIds: invites, alias, photoUrl: photo, capacity: cap, customLabel: customLabel.trim(), customIcon, customColor, requiresApproval: approve, verification, description, chatEnabled: chatOn })
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -77,7 +78,7 @@ export function CreateEventScreen() {
     if (Object.keys(next).length || blocked) return
     const ev = await publishEvent(draft())
     if (!ev) { setErrors({ conflict: 'No pudimos publicar el evento. Revisa la fecha y la hora.' }); return }
-    toast(invites.length ? `Evento publicado · invitaste a ${invites.length}` : 'Evento publicado')
+    toast(invites.length ? `Evento publicado, invitaste a ${invites.length}` : 'Evento publicado')
     nav(`/evento/${ev.id}`)
   }
 
@@ -98,8 +99,8 @@ export function CreateEventScreen() {
 
       <PreviewBanner
         label="Vista previa del evento" tileClass={t.tile} icon={t.icon({ size: 30, strokeWidth: 1.8 })} photoUrl={photo}
-        kicker={`${typeName} · ${weekdayLong(dayIso)} ${dayNumber(dayIso)} ${monthShortUpper(dayIso).toLowerCase()} · ${time}`}
-        title={title.trim() || 'Nombre del evento'} meta={`${place.name.trim() || 'Elige el lugar'} · cupo ${cap}`}
+        kicker={`${typeName}, ${weekdayLong(dayIso)} ${dayNumber(dayIso)} ${monthShortUpper(dayIso).toLowerCase()}, ${time}`}
+        title={title.trim() || 'Nombre del evento'} meta={`${place.name.trim() || 'Elige el lugar'}, cupo ${cap}`}
       />
       <p className="rounded-lg border border-line bg-cat-comer px-3.5 py-2.5 text-caption leading-snug font-bold text-ink lg:hidden">{XP_NOTE}</p>
       <aside aria-label="Vista previa" className="sticky top-8 hidden flex-col gap-3 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:flex">
@@ -107,8 +108,8 @@ export function CreateEventScreen() {
         <div aria-hidden="true" className="flex h-[410px] w-[340px] flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card">
           <CardBody
             variant="event" photoUrl={photo} tileClass={t.tile} icon={t.icon({ size: 72, strokeWidth: 1.5 })} category={typeName} xp="+40 XP"
-            organizer={alias.trim() ? `${alias.trim()} · por ${me.name}` : `Por ${me.name}`} verified={false} title={title.trim() || 'Nombre del evento'}
-            day={dayNumber(dayIso)} month={monthShortUpper(dayIso)} when={`${weekdayLong(dayIso)} · ${time}–${endTime} h`}
+            organizer={alias.trim() ? `${alias.trim()}, por ${me.name}` : `Por ${me.name}`} verified={false} title={title.trim() || 'Nombre del evento'}
+            day={dayNumber(dayIso)} month={monthShortUpper(dayIso)} when={`${weekdayLong(dayIso)}, ${time}–${endTime} h`}
             place={place.name.trim() || 'Elige el lugar'} going={1} capacity={cap}
           />
         </div>
@@ -122,7 +123,7 @@ export function CreateEventScreen() {
           {(Object.keys(EVENT_TYPES) as EventType[]).filter((k) => k !== 'correr').map((k) => (
             <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)}
               className={cn('flex h-[68px] flex-col items-center justify-center gap-[5px] rounded-lg border bg-surface text-caption font-semibold text-ink', type === k ? 'border-primary ring-2 ring-primary' : 'border-line')}>
-              <span aria-hidden="true" className={cn('flex size-[30px] items-center justify-center rounded-sm', EVENT_TYPES[k].tile)}>{EVENT_TYPES[k].icon({ size: 18, strokeWidth: 2 })}</span>
+              <span aria-hidden="true" className={cn('flex size-[30px] items-center justify-center', inkOf(EVENT_TYPES[k].tile))}>{EVENT_TYPES[k].icon({ size: 18, strokeWidth: 2 })}</span>
               {EVENT_TYPES[k].label}
             </button>
           ))}
@@ -162,20 +163,17 @@ export function CreateEventScreen() {
         <span className="text-caption text-muted">{description.length}/1000</span>
       </div>
 
+      {/* Compacto: la fecha arriba y, debajo, inicio y fin lado a lado (antes eran tres bloques apilados). */}
       <fieldset>
         <legend className="mb-2.5 text-sm font-bold">¿Cuándo?</legend>
         <div className="grid grid-cols-2 gap-2.5">
-          <Field label="Fecha" type="date" value={date} min={dayStr(0)} max={dayStr(365)} onChange={(e) => { setDate(e.target.value); setErrors((x) => ({ ...x, when: undefined, conflict: undefined })) }} />
-          <Field label="Hora de inicio" type="time" value={time} onChange={(e) => { setTime(e.target.value); setErrors((x) => ({ ...x, when: undefined, conflict: undefined })) }} />
+          <Field className="col-span-2 min-w-0" label="Fecha" type="date" value={date} min={dayStr(0)} max={dayStr(365)} onChange={(e) => { setDate(e.target.value); setErrors((x) => ({ ...x, when: undefined, conflict: undefined })) }} />
+          <Field className="min-w-0" label="Hora de inicio" type="time" value={time} onChange={(e) => { setTime(e.target.value); setErrors((x) => ({ ...x, when: undefined, conflict: undefined })) }} />
+          <Field className="min-w-0" label="Hora de fin" type="time" value={endTime} error={errors.end} onChange={(e) => { setEndTime(e.target.value); setErrors((x) => ({ ...x, end: undefined, conflict: undefined })) }} />
         </div>
+        <p className="mt-1.5 text-caption font-medium text-muted">Si es antes de la hora de inicio, el evento termina al día siguiente.</p>
         {errors.when && <p role="alert" className="mt-1.5 text-caption font-medium text-danger">{errors.when}</p>}
       </fieldset>
-
-      <Field
-        label="Hora de fin" type="time" value={endTime} error={errors.end}
-        onChange={(e) => { setEndTime(e.target.value); setErrors((x) => ({ ...x, end: undefined, conflict: undefined })) }}
-        hint="Si es antes de la hora de inicio, el evento termina al día siguiente."
-      />
 
       <PlacePicker
         label="¿Dónde?" placeholder="Parque Metropolitano" value={place} error={errors.place}
@@ -194,7 +192,7 @@ export function CreateEventScreen() {
           kind="plan" label="Foto del evento" noun="foto" hintId="evt-photo-hint" value={photo} userId={me.id} name={me.name}
           upload={(b) => api.profile.uploadMedia('plan', b)} onChange={setPhoto} onRemove={() => setPhoto(undefined)}
         />
-        <p id="evt-photo-hint" className="text-caption font-medium text-muted">JPG, PNG o WebP · hasta 5 MB. Quitamos los datos ocultos de la foto, como su ubicación.</p>
+        <p id="evt-photo-hint" className="text-caption font-medium text-muted">JPG, PNG o WebP, hasta 5 MB. Quitamos los datos ocultos de la foto, como su ubicación.</p>
       </div>
 
       <Field

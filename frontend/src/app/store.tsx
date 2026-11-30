@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import type { CanceledPlan, Attendance, Badge, Event, EventType, ExactShare, Friendship, Invite, JoinPolicy, Match, Plan, PlanCategory, PlanHistoryItem, PlanPlace, Presence, SwipeAction, User, XpEvent } from '@/api/schemas'
 import { User as UserSchema } from '@/api/schemas'
 import { ErrorToast } from '@/design/ErrorToast'
@@ -120,6 +121,7 @@ export interface Actions {
   publishPlan: (input: { category: PlanCategory; line: string; startsAt: string; durationMin: number; joinPolicy: JoinPolicy; place: PlanPlace; capacity?: number; photoUrl?: string; lateJoin: boolean; inviteIds: string[] }) => Promise<Plan | null>
   /** Invita a amigos a UNO DE TUS planes (los que ya tienen invitación se omiten). Devuelve a cuántos invitó. */
   invitePeople: (planId: string, ids: string[]) => Promise<number | null>
+  inviteEventPeople: (eventId: string, ids: string[]) => Promise<number | null>
   /** Cambia la hora o la duración de uno de tus planes. */
   updatePlan: (id: string, startsAt: string, durationMin: number) => Promise<boolean>
   removePlan: (id: string) => Promise<boolean>
@@ -181,6 +183,7 @@ export function initialState(): AppState {
 }
 interface Ctx { /** Última lectura real del GPS/red que ya usa la app (para el check-in). */lastPosition:()=>GeolocationPosition|null;state:AppState;actions:Actions;connected:boolean;loading:boolean;authError:string|null;clearAuthError:()=>void;locationIssue:{code:number}|null;retryLocation:()=>void }
 /** Causas reales de un fallo de ubicación (códigos de `GeolocationPositionError`). */
+const LOC_TOAST_COOLDOWN_MS=10*60_000
 const LOCATION_MSGS={
   denied:'El navegador bloqueó tu ubicación para este sitio. Permítela desde el candado de la barra de direcciones.',
   unavailable:'Tu dispositivo no está entregando la ubicación. Revisa que los servicios de ubicación estén activos en tu sistema; seguimos intentando.',
@@ -200,6 +203,11 @@ export function AppProvider({children,initial}:{children:ReactNode;initial?:AppS
  const livePos=useRef<GeolocationPosition|null>(null)
  // La ubicación se vigila durante toda la sesión: el aviso de fallo se da UNA vez hasta que se recupere (no al cambiar de pantalla).
  const locAnnounced=useRef(false)
+ // Punto medio del aviso de ubicación: solo se da en el mapa y, una vez dado, no se repite en 10 min aunque la señal vaya y venga.
+ // En las demás pantallas no se avisa (el punto rojo del mapa y el estado de arriba ya lo dicen cuando lo ves).
+ const route=useLocation();const locPath=useRef(route.pathname);locPath.current=route.pathname
+ const lastLocToast=useRef(0)
+ const announceLoc=useRef<(()=>void)|null>(null)
  const [authEpoch,setAuthEpoch]=useState(0)
  const stateRef=useRef(state);stateRef.current=state
  const radiusSync=useRef<{pending:number|null;busy:boolean}>({pending:null,busy:false})
@@ -244,6 +252,7 @@ export function AppProvider({children,initial}:{children:ReactNode;initial?:AppS
    updateEvent:async(id,i)=>{const times=eventTimes(i.date,i.time,i.endTime);if(!times){setError('Revisa la fecha y las horas.');return false};return mutate({type:'updateEvent',id,title:i.title,description:i.description,...times,capacity:i.capacity,lateJoin:i.lateJoin,requiresApproval:i.requiresApproval,placeName:i.placeName,center:i.center})},
    cancelEvent:id=>mutate({type:'cancelEvent',id}),postAnnouncement:(id,text)=>mutate({type:'postAnnouncement',id,message:text}),deleteAnnouncement:(id,a)=>mutate({type:'deleteAnnouncement',id,message:a}),setEventChat:(id,on)=>mutate({type:'setEventChat',id,accept:on}),eventMessage:(id,text)=>mutate({type:'eventMessage',id,message:text}),deleteEventMessage:(id,m)=>mutate({type:'deleteEventMessage',id,message:m}),
    invitePeople:async(id,inviteIds)=>{const r=await run<number>({type:'invitePeople',id,inviteIds});return r.ok?r.result:null},
+   inviteEventPeople:async(id,inviteIds)=>{const r=await run<number>({type:'inviteEventPeople',id,inviteIds});return r.ok?r.result:null},
    updatePlan:(id,startsAt,durationMin)=>mutate({type:'updatePlan',id,startsAt,durationMin}),removePlan:id=>mutate({type:'removePlan',id}),endPlan:id=>mutate({type:'endPlan',id}),
    setChatTheme:(id,theme)=>mutate({type:'setChatTheme',id,message:theme}),deleteChatMessage:(id,messageId)=>mutate({type:'deleteChatMessage',id,message:messageId}),
    checkIn:async(id,center,accuracy)=>{try{setError(null);const res=await api.action<{xp:number;punctuality:string}|null>({type:'checkIn',id,center,accuracy:accuracy??0});const at=new Date().toISOString();setState(s=>({...s,plans:s.plans.map(p=>p.id===id?{...p,roster:p.roster?.map(r=>r.userId==='me'?{...r,arrivedAt:r.arrivedAt??at}:r)}:p)}));void refresh().catch(failed);return res??{xp:0,punctuality:''}}catch(e){failed(e);return e instanceof Error?e.message:'No se pudo completar.'}},confirmArrival:(id,userId)=>mutate({type:'confirmArrival',id,userId}),planMessage:(id,message)=>mutate({type:'planMessage',id,message}),leavePlan:id=>mutate({type:'leavePlan',id}),
@@ -283,14 +292,14 @@ export function AppProvider({children,initial}:{children:ReactNode;initial?:AppS
   // amigos te vean "ahora" (< 1 min). Se usa ubicación de red/Wi‑Fi (rápida y de poco consumo); la precisión alta solo si esa falla.
   // OJO: con `watchPosition` el navegador dispara TIMEOUT cuando no cambias de lugar aunque todo esté bien; por eso el watch no
   // tiene plazo y un timeout solo cuenta como falla si llevamos > 1 min sin NINGUNA lectura.
-  let lastPos:GeolocationPosition|undefined,lastSentAt=0,lastSent:LatLng|undefined
+  let lastPos:GeolocationPosition|undefined,lastSentAt=0,lastSent:LatLng|undefined,lastErr:GeolocationPositionError|undefined
   const clear=()=>{if(watch!==undefined)navigator.geolocation.clearWatch(watch);clearInterval(heartbeat);watch=undefined}
   const send=(lat:number,lng:number)=>{
    if(socket.current?.readyState!==WebSocket.OPEN)return
    lastSentAt=Date.now();lastSent={lat,lng};socket.current.send(JSON.stringify({action:'location',lat,lng}))
   }
   const share=(pos:GeolocationPosition)=>{
-   lastOkAt=Date.now()
+   lastOkAt=Date.now();lastErr=undefined
    if(fails>0||announced){fails=0;setLocationIssue(null);if(announced){announced=false;locAnnounced.current=false;setError(e=>e===LOCATION_MSGS.shown?null:e)}}
    lastPos=pos;livePos.current=pos;const {latitude:lat,longitude:lng}=pos.coords
    const center=roundToCell({lat,lng});setState(s=>s.location.center.lat===center.lat&&s.location.center.lng===center.lng?s:{...s,location:{...s.location,center}})
@@ -301,10 +310,17 @@ export function AppProvider({children,initial}:{children:ReactNode;initial?:AppS
   const fail=(err:GeolocationPositionError)=>{
    const silent=lastOkAt>0&&Date.now()-lastOkAt<60000
    if(err.code===3&&silent)return // sin cambios de posición no es un error
-   fails++;setLocationIssue({code:err.code})
+   lastErr=err;fails++;setLocationIssue({code:err.code})
    if(fails>=2)useHigh=true // la ubicación de red no alcanza: se prueba con GPS
-   if(fails>=3&&!silent&&!announced){announced=true;locAnnounced.current=true;const m=err.code===1?LOCATION_MSGS.denied:err.code===3?LOCATION_MSGS.timeout:LOCATION_MSGS.unavailable;LOCATION_MSGS.shown=m;setError(m);setRetryMsg(m)}
+   if(!silent)maybeAnnounce()
   }
+  const onMap=()=>{const p=locPath.current;return p.startsWith('/mapa')||(p==='/'&&window.matchMedia('(min-width:1024px)').matches)}
+  const maybeAnnounce=()=>{
+   if(announced||!lastErr||fails<3||!onMap()||Date.now()-lastLocToast.current<LOC_TOAST_COOLDOWN_MS)return
+   announced=true;locAnnounced.current=true;lastLocToast.current=Date.now()
+   const m=lastErr.code===1?LOCATION_MSGS.denied:lastErr.code===3?LOCATION_MSGS.timeout:LOCATION_MSGS.unavailable;LOCATION_MSGS.shown=m;setError(m);setRetryMsg(m)
+  }
+  announceLoc.current=maybeAnnounce
   const one=()=>navigator.geolocation.getCurrentPosition(share,fail,{enableHighAccuracy:useHigh,maximumAge:60000,timeout:30000})
   function start(){clear();watch=navigator.geolocation.watchPosition(share,fail,{enableHighAccuracy:useHigh,maximumAge:60000,timeout:2147483647});one();heartbeat=window.setInterval(()=>{
    // Sin lecturas recientes se pide una explícita (y cuenta como intento); con lecturas, el latido reenvía la última posición.
@@ -313,11 +329,13 @@ export function AppProvider({children,initial}:{children:ReactNode;initial?:AppS
   },20000)}
   // Al volver a la pestaña se pide una lectura fresca y se manda enseguida.
   const onVisible=()=>{if(!document.hidden)navigator.geolocation.getCurrentPosition(p=>{lastSentAt=0;share(p)},fail,{enableHighAccuracy:useHigh,maximumAge:30000,timeout:30000})}
-  locationRetry.current=()=>{fails=0;announced=false;locAnnounced.current=false;useHigh=false;lastOkAt=0;setLocationIssue(null);start()}
+  locationRetry.current=()=>{fails=0;announced=false;locAnnounced.current=false;lastLocToast.current=0;lastErr=undefined;useHigh=false;lastOkAt=0;setLocationIssue(null);start()}
   void navigator.permissions?.query({name:'geolocation'}).then(p=>{p.onchange=()=>{if(p.state==='granted')locationRetry.current?.()}}).catch(()=>{})
   start();document.addEventListener('visibilitychange',onVisible)
-  return()=>{clear();locationRetry.current=null;document.removeEventListener('visibilitychange',onVisible)}
+  return()=>{clear();locationRetry.current=null;announceLoc.current=null;document.removeEventListener('visibilitychange',onVisible)}
  },[state.session?.userId,state.location.status])
+ // Si ya había un problema de ubicación y llegas al mapa, ahí sí se avisa (respetando el intervalo).
+ useEffect(()=>{announceLoc.current?.()},[route.pathname])
  return <AppCtx.Provider value={{lastPosition:()=>livePos.current,state,actions,connected,loading,authError,clearAuthError:()=>setAuthError(null),locationIssue,retryLocation:()=>locationRetry.current?.()}}>
   {error&&<ErrorToast raised={!!state.session} message={error} onRetry={retryMsg===error?()=>{setError(null);if(error===LOCATION_MSGS.shown)locationRetry.current?.();else if(getToken())void refresh().catch(failed)}:undefined} onClose={()=>setError(null)} />}
   {loading?<p role="status" className="p-6">Cargando tu cuenta…</p>:children}

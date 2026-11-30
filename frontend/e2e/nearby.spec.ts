@@ -9,7 +9,7 @@ const cerca = (page: Page) => page.getByRole('region', { name: 'Cerca ahora' })
 const rows = (page: Page) => cerca(page).locator('a[href^="/u/"]') // las filas de personas (no "Ver en el mapa")
 /** El rango es GLOBAL (explorar, mapa y amigos). Se cambia desde el botón "Rango · N km". */
 const setRango = async (page: Page, km: string) => {
-  await cerca(page).getByRole('button', { name: /^Rango · / }).click()
+  await cerca(page).getByRole('button', { name: /^Rango: / }).click()
   await page.getByRole('dialog', { name: 'Rango de búsqueda' }).getByRole('radio', { name: km, exact: true }).click()
 }
 
@@ -36,7 +36,7 @@ test.describe('mapa: tocar "Te ven N cercanos" para ver quién te ve', () => {
     await goPerfil(page)
     await page.getByRole('link', { name: /^Amigos cercanos/ }).click()
     await page.getByRole('button', { name: 'Ubicación exacta con Sofi' }).click()
-    await page.getByRole('dialog', { name: 'Ubicación exacta · Sofi' }).getByRole('button', { name: '30 min' }).click()
+    await page.getByRole('dialog', { name: 'Ubicación exacta, Sofi' }).getByRole('button', { name: '30 min' }).click()
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Volver al perfil' }).click()
     await goMapa(page)
@@ -70,7 +70,7 @@ test.describe('Cerca ahora: amigos cerca de ti, del más cerca al más lejos, de
   test('incluye a los cercanos sin plan, ordena por distancia y respeta el rango', async ({ page }) => {
     await signIn(page)
     await goAmigos(page)
-    await expect(cerca(page).getByRole('button', { name: 'Rango · 5 km' })).toBeVisible()
+    await expect(cerca(page).getByRole('button', { name: 'Rango: 5 km' })).toBeVisible()
     const names = ['Nico', 'Sofi', 'Dani', 'Regina', 'Mau'] // ~600 m, ~800 m, ~900 m y ~900 m (distancia a su lugar exacto), ~1.5 km
     await expect(rows(page)).toHaveCount(5)
     for (const [i, n] of names.entries()) await expect(rows(page).nth(i)).toContainText(n)
@@ -83,7 +83,7 @@ test.describe('Cerca ahora: amigos cerca de ti, del más cerca al más lejos, de
     await expectNoAxeViolations(page)
 
     await setRango(page, '1 km')
-    await expect(cerca(page).getByRole('button', { name: 'Rango · 1 km' })).toBeVisible()
+    await expect(cerca(page).getByRole('button', { name: 'Rango: 1 km' })).toBeVisible()
     await expect(rows(page)).toHaveCount(4) // todos menos Mau (~1.5 km)
     await expect(cerca(page).getByText('Mau', { exact: true })).toHaveCount(0)
     await setRango(page, '3 km')
@@ -93,12 +93,12 @@ test.describe('Cerca ahora: amigos cerca de ti, del más cerca al más lejos, de
   test('si dejas de tener a Nico como cercano, deja de salir; el botón de rango es de 44 px', async ({ page }) => {
     await signIn(page)
     await goAmigos(page)
-    const h = await cerca(page).getByRole('button', { name: /^Rango · / }).evaluate((e) => e.getBoundingClientRect().height)
+    const h = await cerca(page).getByRole('button', { name: /^Rango: / }).evaluate((e) => e.getBoundingClientRect().height)
     expect(h).toBeGreaterThanOrEqual(44)
     await goPerfil(page)
     await page.getByRole('link', { name: /^Amigos cercanos/ }).click()
     await page.getByRole('button', { name: 'Ubicación exacta con Nico' }).click()
-    await page.getByRole('dialog', { name: 'Ubicación exacta · Nico' }).getByRole('button', { name: 'Quitar de amigos cercanos' }).click()
+    await page.getByRole('dialog', { name: 'Ubicación exacta, Nico' }).getByRole('button', { name: 'Quitar de amigos cercanos' }).click()
     await page.getByRole('button', { name: 'Volver al perfil' }).click()
     await goAmigos(page)
     await expect(rows(page)).toHaveCount(4)

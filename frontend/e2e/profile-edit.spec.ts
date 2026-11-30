@@ -28,6 +28,7 @@ async function openEdit(page: Page) {
 test.describe('bloque A · editar perfil', () => {
   test('cambiar nombre: valida, guarda y se refleja en el perfil', async ({ page }) => {
     await openEdit(page)
+    await page.getByRole('button', { name: 'Editar nombre' }).click()
     const field = page.getByRole('textbox', { name: 'Nombre', exact: true })
     await expect(page.getByRole('button', { name: 'Guardar nombre' })).toBeDisabled()
     await field.fill('A')
@@ -42,6 +43,7 @@ test.describe('bloque A · editar perfil', () => {
 
   test('cambiar contraseña: reglas, errores y éxito (la contraseña no se conserva)', async ({ page }) => {
     await openEdit(page)
+    await page.getByRole('button', { name: 'Editar contraseña' }).click()
     const cur = page.getByRole('textbox', { name: 'Contraseña actual', exact: true })
     const next = page.getByRole('textbox', { name: 'Contraseña nueva', exact: true })
     const conf = page.getByRole('textbox', { name: 'Confirma la contraseña nueva', exact: true })
@@ -73,7 +75,9 @@ test.describe('bloque A · editar perfil', () => {
 
     await cur.fill('vieja-1234')
     await submit.click()
-    await expect(page.getByText('Listo, tu contraseña cambió.')).toBeVisible()
+    await expect(page.getByText('Contraseña actualizada')).toBeVisible()
+    // El panel se cierra; al volver a abrirlo no conserva lo escrito.
+    await page.getByRole('button', { name: 'Editar contraseña' }).click()
     await expect(cur).toHaveValue('')
     await expect(next).toHaveValue('')
   })
@@ -133,6 +137,7 @@ test.describe('bloque A · editar perfil', () => {
   test('accesibilidad: pantalla sin violaciones de axe, con errores visibles', async ({ page }) => {
     await openEdit(page)
     await expectNoAxeViolations(page)
+    await page.getByRole('button', { name: 'Editar contraseña' }).click()
     await page.getByRole('button', { name: 'Cambiar contraseña' }).click()
     await expect(page.getByRole('alert').first()).toBeVisible()
     await expectNoAxeViolations(page)
@@ -140,6 +145,7 @@ test.describe('bloque A · editar perfil', () => {
 
   test('nombre de usuario: validación, disponibilidad y se refleja en el perfil', async ({ page }) => {
     await openEdit(page)
+    await page.getByRole('button', { name: 'Editar usuario' }).click()
     const field = page.getByRole('textbox', { name: 'Usuario', exact: true })
     const save = page.getByRole('button', { name: 'Guardar usuario' })
     await expect(field).toHaveValue('alan')
@@ -162,7 +168,7 @@ test.describe('bloque A · editar perfil', () => {
     await field.fill('Alan.V')
     await save.click()
     await expect(page.getByText('Usuario actualizado')).toBeVisible()
-    await expect(field).toHaveValue('alan.v')
+    await expect(page.getByRole('button', { name: 'Editar usuario' })).toContainText('@alan.v')
     await expectNoAxeViolations(page)
     await page.getByRole('button', { name: 'Volver al perfil' }).click()
     await expect(page.getByText('@alan.v', { exact: true })).toBeVisible()

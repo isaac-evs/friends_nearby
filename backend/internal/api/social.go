@@ -125,8 +125,9 @@ type socialPlan struct {
 	Late      bool              `json:"lateJoin"`
 	Members   map[string]member `json:"members,omitempty"`
 	Canceled  bool              `json:"canceled"`
-	// Historial de cancelados: cuándo se canceló el plan.
-	CanceledAt string `json:"canceledAt,omitempty"`
+	// Historial de cancelados: cuándo se canceló el plan y si fue "solo" porque terminó sin que nadie llegara.
+	CanceledAt   string `json:"canceledAt,omitempty"`
+	AutoCanceled bool   `json:"autoCanceled,omitempty"`
 	// G6: último cambio de hora o lugar, mensajes rápidos y quiénes van (solo para integrantes).
 	Changed string `json:"changedAt,omitempty"`
 	// Quien organiza elige cómo se ve el chat del plan (uno de `chatThemes`).
@@ -461,9 +462,10 @@ const (
 	checkInMeters     = 250 // radio exacto para confirmar la llegada (sin margen extra)
 	checkInLeadMin    = 10  // el check-in y el lobby abren 10 min antes
 	graceAfterEdit    = 2 * time.Hour
-	noShowPenalty     = 80
-	finishXP          = 30 // quien organiza gana XP al terminar su plan
-	arrivedBonusXP    = 5  // + por cada persona que llegó a tu plan
+	noShowPenalty     = 80               // duele, pero menos que cancelar con el plan ya empezado (100)
+	noShowGrace       = 30 * time.Minute // tras terminar el plan se espera antes de dar por faltado a alguien (check-in o confirmación que falló)
+	finishXP          = 30               // quien organiza gana XP al terminar su plan
+	arrivedBonusXP    = 5                // + por cada persona que llegó a tu plan
 	maxArrivedBonus   = 25
 	lateCancelXP      = 60
 	startedCancelXP   = 100
