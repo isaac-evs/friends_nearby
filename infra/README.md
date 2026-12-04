@@ -140,13 +140,17 @@ Re-run the script whenever the frontend changes. The URL is `https://<id>.cloudf
 
 ## Password-reset email (optional)
 
-Disabled by default. The backend sends reset links through the SES HTTPS API, and the Lambda sits in a private VPC, so enabling it adds a NAT gateway (~$32/month) plus an SES identity:
+Disabled by default. The backend sends reset links through the SES HTTPS API (reachable via the NAT gateway the stack already has), so enabling it only adds an SES identity:
 
 ```sh
 echo 'mail_from = "you@yourdomain.com"' >> infra/terraform.tfvars   # git-ignored
 terraform apply
 ```
-AWS then emails a verification link to that address; click it. New SES accounts are in the sandbox (recipients must be verified too) until you request production access. Remove the variable and re-apply to drop the NAT.
+AWS then emails a verification link to that address; click it. New SES accounts are in the sandbox (recipients must be verified too) until you request production access.
+
+## Networking note
+
+The API Lambda runs in private subnets (to reach Redis) and needs outbound HTTPS to push WebSocket messages to clients (API Gateway management API) and for SES. A single NAT gateway provides it (~$32/month; `enable_nat`). There is deliberately **no** `execute-api` VPC endpoint: its private DNS would intercept those calls and answer 403.
 
 ## Security defaults
 

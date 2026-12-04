@@ -1,6 +1,6 @@
-# VPC with private subnets (Lambda + Redis). AWS services are reached through
-# VPC endpoints. An optional single NAT gateway (var.enable_nat) gives Lambda
-# outbound HTTPS, needed for the SES email API.
+# VPC with private subnets (Lambda + Redis). S3/DynamoDB/SQS use VPC endpoints.
+# A single NAT gateway (var.enable_nat, on by default) gives Lambda outbound HTTPS,
+# required to push WebSocket messages (API Gateway management API) and send SES email.
 data "aws_region" "current" {}
 data "aws_availability_zones" "available" { state = "available" }
 
@@ -81,7 +81,9 @@ resource "aws_vpc_endpoint" "dynamodb" {
   route_table_ids   = [aws_route_table.private.id]
 }
 
-# Interface endpoints: SQS (enqueue) and execute-api (WebSocket postToConnection)
+# Interface endpoint for SQS (enqueue). NOT execute-api: with private DNS it
+# intercepts the Lambda's WebSocket postToConnection calls to the (public) WebSocket
+# API and answers 403, so those calls go out through the NAT gateway instead.
 resource "aws_vpc_endpoint" "sqs" {
   vpc_id              = aws_vpc.main.id
   service_name        = "com.amazonaws.${data.aws_region.current.name}.sqs"
@@ -91,14 +93,6 @@ resource "aws_vpc_endpoint" "sqs" {
   private_dns_enabled = true
 }
 
-resource "aws_vpc_endpoint" "execute_api" {
-  vpc_id              = aws_vpc.main.id
-  service_name        = "com.amazonaws.${data.aws_region.current.name}.execute-api"
-  vpc_endpoint_type   = "Interface"
-  subnet_ids          = aws_subnet.private[*].id
-  security_group_ids  = [aws_security_group.endpoints.id]
-  private_dns_enabled = true
-}
 
 # ---- Optional NAT (public subnet + IGW + NAT gateway + default route)
 resource "aws_subnet" "public" {
