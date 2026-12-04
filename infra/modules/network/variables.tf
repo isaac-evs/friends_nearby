@@ -8,5 +8,5 @@ variable "vpc_cidr" {
 
 variable "enable_nat" {
   type    = bool
-  default = false
+  default = true
 }

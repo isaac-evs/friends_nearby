@@ -44,3 +44,9 @@ variable "jwt_ttl_hours" {
   type        = number
   default     = 168
 }
+
+variable "enable_nat" {
+  description = "NAT gateway (~$32/month). Required for WebSocket pushes to clients and for SES email; only disable if you do not need real-time messages."
+  type        = bool
+  default     = true
+}

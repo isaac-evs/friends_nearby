@@ -2,15 +2,11 @@ locals {
   name = "${var.project}-${var.environment}"
 }
 
-locals {
-  email_enabled = var.mail_from != ""
-}
-
 module "network" {
   source     = "./modules/network"
   name       = local.name
   vpc_cidr   = var.vpc_cidr
-  enable_nat = local.email_enabled # SES API needs outbound HTTPS
+  enable_nat = var.enable_nat
 }
 
 module "mail" {
