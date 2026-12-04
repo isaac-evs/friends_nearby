@@ -12,6 +12,7 @@ Una app para ver qué amigos andan cerca y armar planes con ellos, sin exponer l
 - [backend/docs/FRONTEND_INTEGRATION.md](backend/docs/FRONTEND_INTEGRATION.md): contrato entre frontend y backend.
 - [frontend/docs/especificacion.md](frontend/docs/especificacion.md): especificación de producto vigente (manda sobre el brief).
 - [infra/README.md](infra/README.md): infraestructura en AWS con Terraform.
+- [loadtest/README.md](loadtest/README.md): pruebas de carga con k6 (HTTP y WebSocket).
 - [docs/evidence/](docs/evidence/README.md): capturas de la app (celular y escritorio), de los flujos y de la infraestructura.
 - [docs/diagrams/](docs/diagrams/): diagramas de arquitectura y de reglas (HTML interactivo y PNG), hechos con Archify.
 
@@ -21,7 +22,8 @@ Una app para ver qué amigos andan cerca y armar planes con ellos, sin exponer l
 friends_nearby/
 ├── frontend/   React + TypeScript + Vite + Tailwind v4
 ├── backend/    Go: lógica de negocio (Lambdas) y runner local (cmd/local)
-└── infra/      Terraform: API Gateway, Lambda, Redis, DynamoDB, SQS, S3, CloudFront
+├── infra/      Terraform: API Gateway, Lambda, Redis, DynamoDB, SQS, S3, CloudFront
+└── loadtest/   k6: pruebas de carga HTTP y WebSocket (con alta/baja de usuarios de prueba)
 ```
 
 ## Cómo funciona, en corto
@@ -177,7 +179,7 @@ Todo se muestra y se calcula en hora de **Ciudad de México** (`America/Mexico_C
 | **SQS y Lambda worker** | Eventos de ubicación en segundo plano; el historial se agrupa en S3 |
 | **S3 y CloudFront** | Fotos de planes y perfiles, y el historial en lotes |
 
-La Lambda y Redis viven en una VPC privada sin NAT. Todo se despliega con Terraform (`infra/`). Los detalles y la captura del diagrama del README de infra están en [infra/README.md](infra/README.md).
+La Lambda y Redis viven en una VPC privada; un NAT gateway da salida HTTPS a la Lambda (necesario para enviar mensajes por WebSocket al cliente y correo con SES). Todo se despliega con Terraform (`infra/`). Los detalles y la captura del diagrama del README de infra están en [infra/README.md](infra/README.md).
 
 ### Cada acción es idempotente
 
